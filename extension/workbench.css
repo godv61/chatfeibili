@@ -60,6 +60,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .chat-header h1 { font-size: 17px; font-weight: 600; line-height: 1.5; }
 .chat-subtitle { color: #8f959e; font-size: 11px; margin-top: 2px; }
 .header-actions { display: flex; align-items: center; gap: 15px; flex: none; }
+.desktop-button { white-space: nowrap; }
 .original-button { display: flex; align-items: center; gap: 7px; padding: 0; font-size: 12px; background: transparent; color: #8f959e; }
 .original-button:hover { color: var(--accent); }
 .original-button .icon { width: 15px; height: 15px; }
@@ -238,6 +239,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   .chat-header, [data-theme=wecom] .chat-header { height: 65px; padding: 0 14px; gap: 8px; }
   .chat-header h1 { font-size: 15px; }
   .header-actions { gap: 6px; }
+  .desktop-button { font-size: 0; padding: 6px; gap: 0; }
   .stream, [data-theme=wecom] .stream { padding: 0 12px 20px; }
   .message { --message-inset: 36px; gap: 8px; }
   [data-theme=wecom] .message { --message-inset: 37px; }

@@ -28,6 +28,7 @@ const ChatUI = (() => {
     search: "m16 16 5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
     plus: "M12 4v16M4 12h16",
     external: "M14 3h7v7m0-7L11 13M10 5H4v15h15v-6",
+    window: "M4 5h16v14H4V5Zm0 4h16",
     play: "m9 5 11 7-11 7V5",
     file: "M6 3h8l5 5v13H6V3Zm8 0v6h5M9 13h7m-7 4h5",
     attachment: "m8 14 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7L13 3",
@@ -150,7 +151,7 @@ const ChatUI = (() => {
     return { player, grip };
   }
 
-  function mount(host, local, showOriginal) {
+  function mount(host, local, { showOriginal, openFeedWindow, sourceLink } = {}) {
     const shadow = host.attachShadow({ mode: "open" });
     const css = node("link");
     css.rel = "stylesheet";
@@ -248,8 +249,19 @@ const ChatUI = (() => {
     heading.append(node("h1", "", title), subtitle);
     const actions = node("div", "header-actions");
     actions.append(iconButton("search", "搜索视频", "", () => search.focus()));
-    if (!local) {
+    if (openFeedWindow) {
+      const desktop = button("独立窗口", "secondary desktop-button", openFeedWindow);
+      desktop.prepend(icon("window"));
+      desktop.title = "在独立窗口打开";
+      actions.append(desktop);
+    }
+    if (showOriginal) {
       const original = button("返回 B 站原版", "original-button", showOriginal);
+      original.append(icon("external"));
+      actions.append(original);
+    }
+    if (sourceLink) {
+      const original = link("打开 B 站首页", sourceLink, "original-button");
       original.append(icon("external"));
       actions.append(original);
     }

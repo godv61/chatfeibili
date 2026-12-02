@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "chatfeibili",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "用企微或飞书风格浏览 B 站推荐，在本地播放视频并记住进度。",
   "permissions": [
     "storage"
@@ -13,7 +13,7 @@
     "128": "icons/128.png"
   },
   "action": {
-    "default_title": "chatfeibili · 打开本地视频"
+    "default_title": "chatfeibili · 打开本地视频窗口"
   },
   "background": {
     "service_worker": "background.js"
@@ -25,6 +25,7 @@
       ],
       "js": [
         "ui.js",
+        "feed.js",
         "site.js"
       ],
       "run_at": "document_idle"
