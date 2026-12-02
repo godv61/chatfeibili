@@ -1,10 +1,15 @@
 {
   "manifest_version": 3,
   "name": "chatfeibili",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "用企微或飞书风格浏览 B 站推荐，在本地播放视频并记住进度。",
   "permissions": [
     "storage"
+  ],
+  "host_permissions": [
+    "https://www.bilibili.com/*",
+    "https://search.bilibili.com/*",
+    "https://api.bilibili.com/*"
   ],
   "icons": {
     "16": "icons/16.png",

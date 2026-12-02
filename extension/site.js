@@ -23,14 +23,17 @@
       feed.stop();
       reopen.focus();
     },
-    async openFeedWindow() {
-      const videos = collect();
-      const result = await chrome.runtime.sendMessage({ type: "open-feed-window", videos }).catch(() => null);
-      if (!result?.ok) feed.status.textContent = "独立窗口打开失败。请刷新 B 站首页后重试。";
-      else feed.stop();
-    }
+    openFeedWindow: () => openWindow(""),
+    onSearch: openWindow
   });
   const feed = BiliFeed.mount(stream, setCount, "正在读取首页视频…");
+
+  async function openWindow(query) {
+    const videos = collect();
+    const result = await chrome.runtime.sendMessage({ type: "open-feed-window", videos, query }).catch(() => null);
+    if (!result?.ok) feed.status.textContent = "独立窗口打开失败。请刷新 B 站首页后重试。";
+    else feed.stop();
+  }
 
   function collect() {
     const videos = BiliFeed.read();

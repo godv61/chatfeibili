@@ -151,7 +151,7 @@ const ChatUI = (() => {
     return { player, grip };
   }
 
-  function mount(host, local, { showOriginal, openFeedWindow, sourceLink } = {}) {
+  function mount(host, local, { showOriginal, openFeedWindow, sourceLink, onSearch, onHome } = {}) {
     const shadow = host.attachShadow({ mode: "open" });
     const css = node("link");
     css.rel = "stylesheet";
@@ -193,12 +193,24 @@ const ChatUI = (() => {
     const searchBox = node("label", "search-box");
     const search = node("input");
     search.type = "search";
-    search.placeholder = "搜索视频";
-    search.setAttribute("aria-label", "搜索当前会话的视频");
+    search.placeholder = onSearch ? "搜索 B 站视频" : "搜索视频";
+    search.setAttribute("aria-label", onSearch ? "搜索 B 站视频" : "搜索当前会话的视频");
     searchBox.append(icon("search"), search);
-    const searchRow = node("div", "search-row");
+    const searchRow = node(onSearch ? "form" : "div", "search-row");
+    searchRow.classList.toggle("site-search-row", Boolean(onSearch));
     const quickAdd = iconButton("plus", local ? "添加本地视频" : "打开本地播放器", "quick-add", openLocalVideos);
     searchRow.append(searchBox, quickAdd);
+    if (onSearch) {
+      const submit = iconButton("search", "提交 B 站搜索", "search-submit");
+      submit.type = "submit";
+      searchRow.insertBefore(submit, quickAdd);
+      searchRow.onsubmit = event => {
+        event.preventDefault();
+        const query = search.value.trim();
+        if (query) onSearch(query);
+        else onHome?.();
+      };
+    }
     const list = node("nav", "session-list");
     list.setAttribute("aria-label", "会话");
     const online = link("", "https://www.bilibili.com/", "session");
@@ -227,6 +239,7 @@ const ChatUI = (() => {
       event.preventDefault();
       search.value = "";
       search.dispatchEvent(new Event("input"));
+      onHome?.();
       stream.scrollTop = 0;
     };
     const panelFooter = node("div", "panel-footer");
@@ -309,18 +322,18 @@ const ChatUI = (() => {
       }
       noResults.hidden = !query || matches > 0;
     }
-    search.oninput = filter;
+    if (!onSearch) search.oninput = filter;
     function setCount(count, preview) {
       subtitle.textContent = (local ? "本地视频" : "B 站首页推荐") + (count ? " · " + count + " 个视频" : "");
       if (preview) previews[local ? "local" : "online"].textContent = preview;
-      filter();
+      if (!onSearch) filter();
     }
     function setFilePicker(pick) {
       pickFiles = pick;
       composerTools.append(iconButton("attachment", "选择本地视频文件", "", pick));
       composerAction.append(button("添加视频", "primary", pick));
     }
-    return { stream, header, shell, setCount, setFilePicker, filter };
+    return { stream, header, shell, search, setCount, setFilePicker };
   }
   return { node, button, link, icon, avatar, message, dateLabel, mount, createPlayer };
 })();

@@ -35,6 +35,10 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .search-box:focus-within { border-color: var(--accent); background: white; }
 .search-box input { border: 0; outline: 0; min-width: 0; width: 100%; background: transparent; color: var(--ink); font-size: 12px; }
 .search-box input::placeholder { color: #8f959e; }
+.site-search-row { display: flex; gap: 6px; align-items: center; padding: 0 16px 16px; }
+.site-search-row .search-box { flex: 1; min-width: 0; margin: 0; }
+.search-submit { flex: none; color: var(--accent); background: #e4ecf9; }
+.search-submit .icon { width: 17px; height: 17px; }
 .session-list { overflow: auto; }
 .session { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px; text-align: left; background: transparent; color: var(--ink); }
 .session:hover { background: #ebedf0; }
@@ -87,6 +91,24 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .card { display: block; text-align: left; width: 320px; max-width: 100%; padding: 0; overflow: hidden; color: var(--ink); border: 1px solid #e5e6eb; border-radius: 0 8px 8px 8px; background: white; transition: box-shadow .15s; }
 .card:hover { box-shadow: 0 2px 9px #1f232912; }
 .card:focus-visible { outline-offset: 3px; }
+.inline-play {
+  padding: 4px 0; background: transparent; color: var(--accent); font-size: 11px;
+}
+.inline-play:hover { text-decoration: underline; }
+.search-heading { margin: 18px 0 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
+.search-results .date-divider { display: none; }
+.search-results .content { padding-top: 12px; }
+.search-results .message { margin-bottom: 13px; }
+.search-results .card {
+  display: flex; width: 440px; align-items: center;
+}
+.search-results .cover { flex: 0 0 clamp(68px, 23%, 110px); }
+.search-results .card-copy { flex: 1; min-width: 0; padding: 7px 9px; }
+.search-results .card-meta { margin-top: 4px; }
+.search-results .play-overlay { width: 26px; height: 26px; left: calc(50% - 13px); top: calc(50% - 13px); }
+.search-results .play-overlay .icon { width: 16px; height: 16px; }
+.search-more { margin: 8px 0 24px; }
+.status a { margin-left: 8px; }
 .cover { position: relative; display: block; width: 100%; aspect-ratio: 16/9; background: #e9edf3; overflow: hidden; }
 .thumb { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cover > .icon { color: #a5b4cc; width: 50px; height: 50px; position: absolute; top: calc(50% - 25px); left: calc(50% - 25px); }
@@ -232,6 +254,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   .session-panel { flex-direction: row; padding: 5px 8px; gap: 6px; align-items: center; border-bottom: 1px solid var(--line); }
   .panel-header, .session-list, .app-name { display: none; }
   .search-row { flex: 1; min-width: 0; }
+  .site-search-row { padding: 0; }
   .search-box { margin: 0; flex: 1; height: 30px; }
   .panel-footer { margin: 0; padding: 0; border: 0; }
   .theme-switch button { padding: 4px 7px; }
