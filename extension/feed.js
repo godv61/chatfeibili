@@ -14,7 +14,7 @@ const BiliFeed = (() => {
       const title = group.querySelector("h3,[class*='info--tit'],[class*='card__title']")?.textContent.trim()
         || anchor.title.trim() || anchor.textContent.trim() || source?.alt.trim();
       if (!title) continue;
-      const author = group.querySelector("[class*='author'],[class*='up-name']")?.textContent.trim() || "首页推荐";
+      const author = group.querySelector("[class*='author'],[class*='up-name'],[class*='upname']")?.textContent.trim() || "";
       const coverUrl = source?.getAttribute("data-src") || source?.currentSrc || source?.getAttribute("src");
       let cover;
       if (coverUrl && URL.canParse(coverUrl, base)) {
@@ -26,7 +26,7 @@ const BiliFeed = (() => {
     return [...videos.values()];
   }
 
-  function mount(stream, setCount, initialStatus) {
+  function mount(stream, setCount, initialStatus, openSession) {
     const content = node("div", "content");
     const status = node("p", "status", initialStatus);
     status.setAttribute("role", "status");
@@ -38,11 +38,8 @@ const BiliFeed = (() => {
     let active;
 
     async function openVideo(video) {
-      const result = await chrome.runtime.sendMessage({
-        type: "open-watch", video: { id: video.id, title: video.title }
-      }).catch(() => null);
-      if (!result?.ok) {
-        status.textContent = "视频窗口打开失败，请重试。";
+      if (!await openSession(video)) {
+        status.textContent = "无法打开视频会话，请重试。";
         return;
       }
       stop();
@@ -88,11 +85,11 @@ const BiliFeed = (() => {
         if (seen.has(video.id)) continue;
         seen.add(video.id);
         latest = video.title;
-        const { row, body } = message(video.author, "online");
+        const { row, body } = message(video.author || "B 站视频", "online");
         row.dataset.search = video.title + " " + video.author;
         const card = button("", "card", () => openVideo(video));
         card.setAttribute("aria-label", "打开视频与评论 " + video.title);
-        card.title = "在独立窗口打开视频与评论";
+        card.title = "打开视频会话";
         const cover = node("span", "cover");
         if (video.cover) {
           const image = node("img", "thumb");

@@ -13,8 +13,9 @@
   function setTitle(text) {
     if (!text) return;
     title.textContent = text;
-    document.title = text + " · chatfeibili";
   }
+
+  if (window.parent !== window) document.body.classList.add("embedded");
 
   setTitle(params.get("title"));
   const source = document.querySelector("#source");

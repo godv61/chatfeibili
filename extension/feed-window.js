@@ -1,11 +1,11 @@
 (() => {
   const { node, button, link } = ChatUI;
-  const { stream, search, setCount } = ChatUI.mount(document.querySelector("#app"), false, {
+  const { stream, search, setCount, openVideo, showList } = ChatUI.mount(document.querySelector("#app"), false, {
     sourceLink: "https://www.bilibili.com/",
     onSearch: startSearch,
     onHome: showRecommendations
   });
-  const feed = BiliFeed.mount(stream, setCount, "");
+  const feed = BiliFeed.mount(stream, setCount, "", openVideo);
   const heading = node("h2", "search-heading");
   heading.hidden = true;
   stream.prepend(heading);
@@ -17,6 +17,7 @@
   let lastRequest;
 
   function showRecommendations() {
+    showList();
     activeSearch?.controller.abort();
     activeSearch = undefined;
     feed.clear();
@@ -29,6 +30,7 @@
   }
 
   function startSearch(query) {
+    showList();
     activeSearch?.controller.abort();
     feed.clear();
     stream.classList.add("search-results");

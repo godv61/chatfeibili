@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "chatfeibili",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "用企微或飞书风格浏览 B 站推荐，在本地播放视频并记住进度。",
   "permissions": [
     "storage"
@@ -30,6 +30,7 @@
       ],
       "js": [
         "ui.js",
+        "sessions.js",
         "feed.js",
         "site.js"
       ],
@@ -39,7 +40,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "workbench.css"
+        "workbench.css",
+        "watch.html"
       ],
       "matches": [
         "https://www.bilibili.com/*"

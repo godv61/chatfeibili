@@ -32,6 +32,7 @@ const ChatUI = (() => {
     play: "m9 5 11 7-11 7V5",
     file: "M6 3h8l5 5v13H6V3Zm8 0v6h5M9 13h7m-7 4h5",
     attachment: "m8 14 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7L13 3",
+    edit: "m14 6 4 4M4 20l4-.5L20 7l-3-3L5 16l-1 4Z",
     close: "m6 6 12 12M6 18 18 6"
   };
 
@@ -181,7 +182,12 @@ const ChatUI = (() => {
       caption.setAttribute("aria-hidden", "true");
       entry.append(caption);
     }
-    if (!local) railOnline.onclick = event => { event.preventDefault(); stream.scrollTop = 0; };
+    if (!local) railOnline.onclick = event => {
+      event.preventDefault();
+      onHome?.();
+      sessions.select("online");
+      stream.scrollTop = 0;
+    };
     const railBottom = node("span", "rail-brand", "C");
     railBottom.title = "chatfeibili";
     rail.append(profile, railMessages, railLocal, railOnline, railBottom);
@@ -213,35 +219,6 @@ const ChatUI = (() => {
     }
     const list = node("nav", "session-list");
     list.setAttribute("aria-label", "会话");
-    const online = link("", "https://www.bilibili.com/", "session");
-    online.setAttribute("aria-label", "B 站推荐");
-    const files = button("", "session", () => {
-      if (!local) chrome.runtime.sendMessage("open-library");
-      else search.focus();
-    });
-    files.setAttribute("aria-label", "我的视频");
-    const previews = {};
-    for (const [item, kind, title, preview, selected] of [
-      [online, "online", "视频推荐群", "B 站首页推荐", !local],
-      [files, "local", "文件传输助手", "点击添加本地视频", local]
-    ]) {
-      const info = node("span", "session-info");
-      const line = node("span", "session-title-line");
-      line.append(node("span", "session-title", title), node("span", "session-time", selected ? "当前" : ""));
-      const summary = node("span", "session-preview", preview);
-      previews[kind] = summary;
-      info.append(line, summary);
-      item.append(avatar(kind), info);
-      if (selected) item.setAttribute("aria-current", "page");
-      list.append(item);
-    }
-    if (!local) online.onclick = event => {
-      event.preventDefault();
-      search.value = "";
-      search.dispatchEvent(new Event("input"));
-      onHome?.();
-      stream.scrollTop = 0;
-    };
     const panelFooter = node("div", "panel-footer");
     const themes = node("div", "theme-switch");
     themes.setAttribute("aria-label", "界面风格");
@@ -257,11 +234,22 @@ const ChatUI = (() => {
     const main = node("main", "main");
     const header = node("header", "chat-header");
     const heading = node("div", "chat-heading");
-    const title = local ? "文件传输助手" : "视频推荐群";
-    const subtitle = node("p", "chat-subtitle", local ? "本地视频" : "B 站首页推荐");
-    heading.append(node("h1", "", title), subtitle);
+    const title = node("h1");
+    const subtitle = node("p", "chat-subtitle");
+    heading.append(title, subtitle);
     const actions = node("div", "header-actions");
     actions.append(iconButton("search", "搜索视频", "", () => search.focus()));
+    actions.append(iconButton("edit", "编辑会话", "", () => sessions.edit()));
+    const videoActions = node("div", "video-actions");
+    const back = button("返回列表", "secondary", () => sessions.select("online"));
+    const originalVideo = link("", "https://www.bilibili.com/", "icon-button");
+    originalVideo.title = "在 B 站打开";
+    originalVideo.setAttribute("aria-label", originalVideo.title);
+    originalVideo.append(icon("external"));
+    const closeVideo = iconButton("close", "关闭视频会话", "", async () => {
+      if (!await sessions.closeVideo()) closeVideo.title = "关闭失败，点击重试";
+    });
+    videoActions.append(back, originalVideo, closeVideo);
     if (openFeedWindow) {
       const desktop = button("独立窗口", "secondary desktop-button", openFeedWindow);
       desktop.prepend(icon("window"));
@@ -278,23 +266,24 @@ const ChatUI = (() => {
       original.append(icon("external"));
       actions.append(original);
     }
-    header.append(heading, actions);
+    header.append(heading, actions, videoActions);
     const stream = node("div", "stream");
-    stream.setAttribute("aria-label", title + "消息");
+    const viewer = node("section", "session-viewer");
+    viewer.hidden = true;
     const noResults = node("p", "no-results", "没有找到匹配的视频");
     noResults.hidden = true;
     const composer = node("footer", "composer");
     const composerTools = node("div", "composer-tools");
-    const composerText = node("p", "composer-text", local ? "拖入视频到聊天窗口" : "点击上方的视频卡片即可播放");
+    const composerText = node("p", "composer-text", "拖入视频到聊天窗口");
     const composerAction = node("div", "composer-action");
     if (!local) {
       const localEntry = button("打开本地视频", "secondary", openLocalVideos);
       localEntry.prepend(icon("folder"));
       composerAction.append(localEntry);
-      composerTools.append(iconButton("search", "在会话中搜索", "", () => search.focus()));
     }
-    composer.append(composerTools, composerText, composerAction);
-    main.append(header, stream, noResults, composer);
+    if (local) composer.append(composerTools, composerText);
+    composer.append(composerAction);
+    main.append(header, stream, viewer, noResults, composer);
     shell.append(rail, panel, main);
     shadow.append(css, shell);
 
@@ -322,10 +311,47 @@ const ChatUI = (() => {
       }
       noResults.hidden = !query || matches > 0;
     }
+    let videoCount = 0;
+    const sessions = ChatSessions.mount({
+      list, shell, local, openLibrary: openLocalVideos,
+      onHome: () => {
+        search.value = "";
+        onHome?.();
+        stream.scrollTop = 0;
+      },
+      onSelect(entry, label) {
+        const video = /^BV/.test(entry?.id ?? "");
+        title.textContent = label;
+        title.title = label;
+        subtitle.textContent = video ? (entry.author ?? "") : (videoCount ? videoCount + " 个视频" : "");
+        subtitle.hidden = !subtitle.textContent;
+        stream.setAttribute("aria-label", label);
+        viewer.hidden = !video;
+        stream.hidden = composer.hidden = video;
+        videoActions.hidden = !video;
+        shell.classList.toggle("video-selected", video);
+        if (video) {
+          originalVideo.href = "https://www.bilibili.com/video/" + entry.id + "/";
+          if (viewer.dataset.video !== entry.id) {
+            const frame = node("iframe");
+            frame.title = "视频与评论";
+            frame.allow = "autoplay; fullscreen; picture-in-picture";
+            frame.allowFullscreen = true;
+            frame.src = chrome.runtime.getURL("watch.html") + "#" + new URLSearchParams({ id: entry.id, title: entry.title });
+            viewer.replaceChildren(frame);
+            viewer.dataset.video = entry.id;
+          }
+        } else if (viewer.dataset.video) {
+          viewer.replaceChildren();
+          delete viewer.dataset.video;
+        }
+      }
+    });
+
     if (!onSearch) search.oninput = filter;
     function setCount(count, preview) {
-      subtitle.textContent = (local ? "本地视频" : "B 站首页推荐") + (count ? " · " + count + " 个视频" : "");
-      if (preview) previews[local ? "local" : "online"].textContent = preview;
+      videoCount = count;
+      sessions.setPreview(local ? "local" : "online", preview);
       if (!onSearch) filter();
     }
     function setFilePicker(pick) {
@@ -333,7 +359,8 @@ const ChatUI = (() => {
       composerTools.append(iconButton("attachment", "选择本地视频文件", "", pick));
       composerAction.append(button("添加视频", "primary", pick));
     }
-    return { stream, header, shell, search, setCount, setFilePicker };
+    return { stream, header, shell, search, setCount, setFilePicker, openVideo: sessions.openVideo,
+      showList: () => sessions.select("online") };
   }
   return { node, button, link, icon, avatar, message, dateLabel, mount, createPlayer };
 })();

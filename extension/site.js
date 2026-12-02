@@ -16,17 +16,18 @@
   reopen.style.cssText = "position:fixed;right:24px;bottom:24px;z-index:2147483646;padding:10px 16px;border:0;border-radius:5px;background:#3370ff;color:white;cursor:pointer";
   document.body.append(reopen);
 
-  const { stream, setCount } = mount(host, false, {
+  const { stream, setCount, openVideo, showList } = mount(host, false, {
     showOriginal() {
       host.hidden = true;
       reopen.hidden = false;
       feed.stop();
+      showList();
       reopen.focus();
     },
     openFeedWindow: () => openWindow(""),
     onSearch: openWindow
   });
-  const feed = BiliFeed.mount(stream, setCount, "正在读取首页视频…");
+  const feed = BiliFeed.mount(stream, setCount, "正在读取首页视频…", openVideo);
 
   async function openWindow(query) {
     const videos = collect();

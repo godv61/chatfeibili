@@ -20,6 +20,8 @@ button { font: inherit; cursor: pointer; color: var(--accent); background: #fff;
 .brand img { width: 23px; height: 23px; }
 .section-title { color: #596b83; border-left: 1px solid var(--line); padding-left: 14px; }
 .title-bar a { margin-left: auto; flex: none; font-size: 12px; }
+.embedded .title-bar { display: none; }
+.embedded .workspace { height: 100dvh; }
 .workspace {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 36%);
   min-height: 0; height: calc(100dvh - 54px);
@@ -49,7 +51,7 @@ button { font: inherit; cursor: pointer; color: var(--accent); background: #fff;
 .replies summary { cursor: pointer; color: var(--accent); }
 #more { margin-top: 5px; }
 @media (max-width: 700px) {
-  .workspace { display: block; height: auto; }
+  .workspace, .embedded .workspace { display: block; height: auto; }
   .video-pane { overflow: visible; }
   .comments-pane { border-left: 0; border-top: 1px solid var(--line); }
   .comment-stream { overflow: visible; }

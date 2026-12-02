@@ -11,7 +11,7 @@
   setFilePicker(pick);
 
   const content = node("div", "content");
-  const welcome = message("文件传输助手", "local");
+  const welcome = message("本地视频", "local");
   const bubble = node("div", "bubble");
   const welcomeActions = node("div", "bubble-actions");
   welcomeActions.append(button("选择本地视频", "primary", pick));

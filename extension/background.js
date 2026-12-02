@@ -1,8 +1,8 @@
 let windowRequests = Promise.resolve();
 
-function openWindow(page, { videos, query, video } = {}) {
+function openWindow(page, { videos, query } = {}) {
   const operation = windowRequests.then(async () => {
-    const key = "window:" + page + (video ? ":" + video.id : "");
+    const key = "window:" + page;
     if (videos) await chrome.storage.session.set({
       feed: videos, feedSearch: { query: query ?? "", request: crypto.randomUUID() }
     });
@@ -21,10 +21,8 @@ function openWindow(page, { videos, query, video } = {}) {
       }
     }
 
-    const url = chrome.runtime.getURL(page + ".html");
-    const params = video ? "#" + new URLSearchParams({ id: video.id, title: video.title }) : "";
     const window = await chrome.windows.create({
-      url: url + params,
+      url: chrome.runtime.getURL(page + ".html"),
       type: "popup", width: 1120, height: 780, focused: true
     });
     await chrome.storage.session.set({ [key]: window.id });
@@ -34,16 +32,40 @@ function openWindow(page, { videos, query, video } = {}) {
   return operation;
 }
 
+let sessionRequests = Promise.resolve();
+
+function updateSessions(video, id) {
+  const operation = sessionRequests.then(async () => {
+    const { videoSessions = [] } = await chrome.storage.local.get("videoSessions");
+    const others = videoSessions.filter(entry => entry.id !== id);
+    const sessions = video ? [video, ...others].slice(0, 30) : others;
+    await chrome.storage.local.set({ videoSessions: sessions });
+    return sessions;
+  });
+  sessionRequests = operation.catch(() => {});
+  return operation;
+}
+
 chrome.action.onClicked.addListener(() => {
   openWindow("library").catch(console.error);
 });
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return;
+  if (message?.type === "remember-video" || message?.type === "close-video") {
+    const video = message.type === "remember-video" ? message.video : null;
+    const id = video?.id ?? message.id;
+    if (!/^BV[a-zA-Z0-9]{1,24}$/.test(id ?? "")) return;
+    if (video && typeof video.title !== "string") return;
+    updateSessions(video, id).then(
+      sessions => respond({ sessions }),
+      () => respond({ ok: false })
+    );
+    return true;
+  }
   let page;
   if (message === "open-library") page = "library";
   if (message?.type === "open-feed-window" && Array.isArray(message.videos)) page = "feed";
-  if (message?.type === "open-watch" && /^BV[a-zA-Z0-9]+$/.test(message.video?.id ?? "")) page = "watch";
   if (!page) return;
   openWindow(page, message === "open-library" ? undefined : message).then(
     () => respond({ ok: true }),
