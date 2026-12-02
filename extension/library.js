@@ -1,28 +1,30 @@
 (() => {
-  const { node, button, mount } = ChatUI;
-  const { stream, header, shell } = mount(document.querySelector("#app"), true);
+  const { node, button, icon, message, dateLabel, mount } = ChatUI;
+  const { stream, header, shell, setCount, setFilePicker } = mount(document.querySelector("#app"), true);
   const input = node("input");
   input.type = "file";
   input.multiple = true;
   input.accept = "video/*,.mkv,.mov,.m4v,.avi,.ts,.webm";
   input.hidden = true;
-
+  header.append(input);
   const pick = () => input.click();
-  const add = button("添加视频", "secondary", pick);
-  add.hidden = true;
-  header.append(input, add);
+  setFilePicker(pick);
+
   const content = node("div", "content");
-  const empty = node("section", "drop");
-  empty.append(node("i", "drop-icon"), node("h2", "", "把视频拖到这里"),
-    node("p", "hint", "可一次添加多个文件，离线播放，进度保存在这台设备上。"),
-    button("选择本地视频", "primary", pick));
-  const player = node("section", "player");
+  const welcome = message("文件传输助手", "local");
+  const bubble = node("div", "bubble");
+  const welcomeActions = node("div", "bubble-actions");
+  welcomeActions.append(button("选择本地视频", "primary", pick));
+  bubble.append(node("p", "", "把本地视频拖进来，就能在这里播放。"),
+    node("p", "", "文件留在你的电脑里。下次重新添加同一个文件，可接着上次的进度看。"), welcomeActions);
+  welcome.body.append(bubble);
   const status = node("p", "status");
   status.setAttribute("role", "status");
   const queue = node("div");
-  content.append(empty, player, status, queue);
+  content.append(dateLabel(), welcome.row, queue, status);
   stream.append(content);
   const files = new Map();
+  const player = node("section", "player");
   let active;
 
   function save() {
@@ -36,28 +38,41 @@
     }
   }
 
-  async function play(entry) {
+  function stop() {
+    if (!active) return;
+    save();
+    active.video.pause();
+    active.card.hidden = false;
+    active.card.setAttribute("aria-pressed", "false");
+    URL.revokeObjectURL(active.url);
+    active = undefined;
+    player.replaceChildren();
+    player.remove();
+  }
+
+  function play(entry) {
     if (active?.key === entry.key) return;
-    if (active) {
-      save();
-      active.card.setAttribute("aria-pressed", "false");
-      active.video.pause();
-      URL.revokeObjectURL(active.url);
-    }
+    stop();
     const video = node("video");
     video.controls = true;
     video.playsInline = true;
     const session = { ...entry, video, url: URL.createObjectURL(entry.file), ready: false };
     active = session;
     entry.card.setAttribute("aria-pressed", "true");
-    player.replaceChildren(video, node("h2", "", entry.file.name));
+    entry.card.hidden = true;
+    const info = node("div", "player-info");
+    const close = button("收起", "secondary", () => { stop(); entry.card.focus(); });
+    info.append(node("h2", "", entry.file.name), close);
+    player.replaceChildren(video, info);
+    entry.body.append(player);
+    entry.row.scrollIntoView({ block: "nearest", behavior: "smooth" });
     status.textContent = "";
     let lastSaved = 0;
     video.onloadedmetadata = async () => {
       const data = await chrome.storage.local.get(entry.key).catch(() => ({}));
       if (active !== session) return;
       const resume = data[entry.key];
-      if (resume > 0 && resume < video.duration - 0.5) video.currentTime = resume;
+      if (Number.isFinite(resume) && resume > 0 && resume < video.duration - 0.5) video.currentTime = resume;
       session.ready = true;
       video.play().catch(() => {});
     };
@@ -84,19 +99,27 @@
       }
       const key = "progress:" + JSON.stringify([file.name, file.size, file.lastModified]);
       if (!files.has(key)) {
-        const entry = { file, key };
-        const card = button("", "card", () => play(entry));
+        const { row, body } = message("我", "local", true);
+        row.dataset.search = file.name;
+        const entry = { file, key, row, body };
+        const card = button("", "card file-card", () => play(entry));
+        card.setAttribute("aria-label", "播放 " + file.name);
         entry.card = card;
         card.setAttribute("aria-pressed", "false");
-        card.append(node("span", "file-icon", "▷"), node("span", "title", file.name));
-        queue.append(node("div", "byline", "本地视频 · " + (file.size / 1048576).toFixed(1) + " MB"), card);
+        const fileIcon = node("span", "file-icon");
+        fileIcon.append(icon("file"));
+        const copy = node("span", "file-copy");
+        copy.append(node("span", "title", file.name),
+          node("span", "card-meta", (file.size / 1048576).toFixed(1) + " MB · 点击播放"));
+        card.append(fileIcon, copy);
+        body.append(card);
+        queue.append(row);
         files.set(key, entry);
       }
       first ??= files.get(key);
     }
     if (first) {
-      empty.hidden = true;
-      add.hidden = false;
+      setCount(files.size, first.file.name);
       if (!active) play(first);
     }
     if (skipped) status.textContent = "已跳过 " + skipped + " 个非视频文件。";
