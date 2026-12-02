@@ -17,7 +17,8 @@
 
   if (window.parent !== window) document.body.classList.add("embedded");
 
-  setTitle(params.get("title"));
+  const initialTitle = params.get("title");
+  setTitle(initialTitle);
   const source = document.querySelector("#source");
   source.href = "https://www.bilibili.com/video/" + id + "/";
   const frame = node("iframe");
@@ -90,6 +91,9 @@
         const video = await BiliDiscovery.readVideo(id);
         aid = video.aid;
         setTitle(video.title);
+        if (initialTitle === id && video.title) {
+          chrome.runtime.sendMessage({ type: "label-video", id, title: video.title }).catch(() => {});
+        }
       }
       const batch = await BiliDiscovery.readComments(aid, page);
       if (batch.closed) {

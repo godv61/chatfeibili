@@ -33,6 +33,7 @@ const ChatUI = (() => {
     file: "M6 3h8l5 5v13H6V3Zm8 0v6h5M9 13h7m-7 4h5",
     attachment: "m8 14 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7L13 3",
     edit: "m14 6 4 4M4 20l4-.5L20 7l-3-3L5 16l-1 4Z",
+    settings: "M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6",
     close: "m6 6 12 12M6 18 18 6"
   };
 
@@ -58,6 +59,11 @@ const ChatUI = (() => {
     element.setAttribute("aria-label", label);
     element.append(icon(name));
     return element;
+  }
+
+  function videoId(url) {
+    if (!/^https?:$/.test(url.protocol) || !/^(www\.)?bilibili\.com$/.test(url.hostname)) return;
+    return url.pathname.match(/^\/(?:zh-(?:Hans|Hant)\/)?video\/(BV[a-zA-Z0-9]{1,24})\/?$/)?.[1];
   }
 
   function avatar(kind, label = "") {
@@ -168,14 +174,8 @@ const ChatUI = (() => {
 
     const rail = node("nav", "app-rail");
     rail.setAttribute("aria-label", "功能");
-    const profile = button("", "profile");
-    profile.title = "外观设置";
-    profile.setAttribute("aria-label", "外观设置");
-    profile.setAttribute("popovertarget", "appearance");
-    const mark = node("img");
-    mark.src = chrome.runtime.getURL("icons/32.png");
-    mark.alt = "";
-    profile.append(mark);
+    const settings = iconButton("settings", "外观设置", "rail-button appearance-trigger");
+    settings.setAttribute("popovertarget", "appearance");
     const railMessages = iconButton("message", "消息", "rail-button rail-selected", () => search.focus());
     const railLocal = iconButton("folder", "打开本地视频", "rail-button", openLocalVideos);
     const railOnline = link("", "https://www.bilibili.com/", "icon-button rail-button");
@@ -193,7 +193,7 @@ const ChatUI = (() => {
       sessions.select("online");
       stream.scrollTop = 0;
     };
-    rail.append(profile, railMessages, railLocal, railOnline);
+    rail.append(railMessages, railLocal, railOnline, settings);
 
     const panel = node("aside", "session-panel");
     const panelHeader = node("div", "panel-header");
@@ -237,7 +237,7 @@ const ChatUI = (() => {
         try {
           await chrome.storage.local.set({ theme: value });
           themes.hidePopover();
-          profile.focus({ preventScroll: true });
+          settings.focus({ preventScroll: true });
         } catch {
           themeError.textContent = "主题保存失败，请重试。";
         }
@@ -300,13 +300,66 @@ const ChatUI = (() => {
     const composerTools = node("div", "composer-tools");
     const composerText = node("p", "composer-text", "拖入视频到聊天窗口");
     const composerAction = node("div", "composer-action");
-    if (!local) {
-      const localEntry = button("打开本地视频", "secondary", openLocalVideos);
-      localEntry.prepend(icon("folder"));
-      composerAction.append(localEntry);
+    if (local) {
+      composer.append(composerTools, composerText, composerAction);
+    } else {
+      const lookup = node("form", "composer-lookup");
+      const input = node("textarea", "composer-input");
+      input.placeholder = "输入关键词，或粘贴视频链接";
+      input.setAttribute("aria-label", "关键词或 B 站视频链接");
+      input.rows = 2;
+      input.maxLength = 2000;
+      const open = button("查找", "primary");
+      open.type = "submit";
+      open.disabled = true;
+      const note = node("p", "status composer-status");
+      note.setAttribute("role", "status");
+      let submitting = false;
+      function readId(value) {
+        if (/^BV[a-zA-Z0-9]{1,24}$/.test(value)) return value;
+        if (URL.canParse(value)) return videoId(new URL(value));
+      }
+      input.oninput = () => {
+        const value = input.value.trim();
+        open.textContent = readId(value) ? "打开视频" : "查找";
+        open.disabled = submitting || !value;
+        note.textContent = "";
+      };
+      input.onkeydown = event => {
+        if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+        event.preventDefault();
+        if (!open.disabled) lookup.requestSubmit();
+      };
+      lookup.onsubmit = async event => {
+        event.preventDefault();
+        if (open.disabled) return;
+        const value = input.value.trim();
+        const id = readId(value);
+        if (!id && URL.canParse(value)) {
+          note.textContent = "请输入关键词，或粘贴完整的 B 站视频网址。";
+          return;
+        }
+        submitting = open.disabled = true;
+        try {
+          if (id) {
+            if (!await sessions.openVideo({ id, title: id })) throw new Error("Cannot open video");
+          } else if (await onSearch(value) === false) {
+            throw new Error("Cannot open search");
+          }
+          if (input.value.trim() === value) input.value = "";
+        } catch {
+          note.textContent = "暂时无法打开，请重试。";
+        } finally {
+          submitting = false;
+          if (!note.textContent) input.oninput();
+          else open.disabled = false;
+        }
+      };
+      const controls = node("div", "composer-lookup-actions");
+      controls.append(iconButton("folder", "打开本地视频", "", openLocalVideos), note, open);
+      lookup.append(input, controls);
+      composer.append(lookup);
     }
-    if (local) composer.append(composerTools, composerText);
-    composer.append(composerAction);
     main.append(header, stream, viewer, noResults, composer);
     shell.append(rail, panel, main, themes);
     shadow.append(css, shell);
@@ -392,5 +445,5 @@ const ChatUI = (() => {
     return { stream, header, shell, search, setCount, setFilePicker, openVideo: sessions.openVideo,
       showList: () => sessions.select("online") };
   }
-  return { node, button, link, icon, avatar, message, dateLabel, mount, createPlayer };
+  return { node, button, link, icon, avatar, message, dateLabel, mount, createPlayer, videoId };
 })();

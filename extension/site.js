@@ -34,6 +34,7 @@
     const result = await chrome.runtime.sendMessage({ type: "open-feed-window", videos, query }).catch(() => null);
     if (!result?.ok) feed.status.textContent = "独立窗口打开失败。请刷新 B 站首页后重试。";
     else feed.stop();
+    return Boolean(result?.ok);
   }
 
   function collect() {

@@ -7,7 +7,7 @@ const BiliFeed = (() => {
       const href = anchor.getAttribute("href");
       if (!URL.canParse(href, base)) continue;
       const url = new URL(href, base);
-      const id = url.hostname === "www.bilibili.com" && url.pathname.match(/^\/(?:zh-(?:Hans|Hant)\/)?video\/(BV[a-zA-Z0-9]+)\/?$/i)?.[1];
+      const id = ChatUI.videoId(url);
       if (!id || videos.has(id)) continue;
       const group = anchor.closest(".bili-video-card,.feed-card,.video-card,.video-page-card-small,article") || anchor;
       const source = group.querySelector("img");

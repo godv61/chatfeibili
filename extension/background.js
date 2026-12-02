@@ -34,11 +34,12 @@ function openWindow(page, { videos, query } = {}) {
 
 let sessionRequests = Promise.resolve();
 
-function updateSessions(video, id) {
+function updateSessions(id, change) {
   const operation = sessionRequests.then(async () => {
     const { videoSessions = [] } = await chrome.storage.local.get("videoSessions");
-    const others = videoSessions.filter(entry => entry.id !== id);
-    const sessions = video ? [video, ...others].slice(0, 30) : others;
+    const index = videoSessions.findIndex(entry => entry.id === id);
+    const sessions = change(videoSessions, index);
+    if (sessions === videoSessions) return sessions;
     await chrome.storage.local.set({ videoSessions: sessions });
     return sessions;
   });
@@ -52,12 +53,27 @@ chrome.action.onClicked.addListener(() => {
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return;
+  if (message?.type === "label-video") {
+    const { id, title } = message;
+    if (sender.url?.split("#")[0] !== chrome.runtime.getURL("watch.html")) return;
+    if (!/^BV[a-zA-Z0-9]{1,24}$/.test(id ?? "") || typeof title !== "string" || !title.trim()) return;
+    updateSessions(id, (entries, index) => {
+      if (entries[index]?.title !== id) return entries;
+      return entries.map((entry, i) => i === index ? { ...entry, title } : entry);
+    }).then(() => respond({ ok: true }), () => respond({ ok: false }));
+    return true;
+  }
   if (message?.type === "remember-video" || message?.type === "close-video") {
     const video = message.type === "remember-video" ? message.video : null;
     const id = video?.id ?? message.id;
     if (!/^BV[a-zA-Z0-9]{1,24}$/.test(id ?? "")) return;
     if (video && typeof video.title !== "string") return;
-    updateSessions(video, id).then(
+    updateSessions(id, (entries, index) => {
+      const others = entries.filter(entry => entry.id !== id);
+      if (!video) return others;
+      const entry = video.title === id ? entries[index] ?? video : video;
+      return [entry, ...others].slice(0, 30);
+    }).then(
       sessions => respond({ sessions }),
       () => respond({ ok: false })
     );
