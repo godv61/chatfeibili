@@ -26,6 +26,7 @@ const ChatUI = (() => {
     folder: "M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3V7Zm0 4h18",
     video: "M4 5h16v14H4V5Zm6 4 5 3-5 3V9",
     search: "m16 16 5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
+    plus: "M12 4v16M4 12h16",
     external: "M14 3h7v7m0-7L11 13M10 5H4v15h15v-6",
     play: "m9 5 11 7-11 7V5",
     file: "M6 3h8l5 5v13H6V3Zm8 0v6h5M9 13h7m-7 4h5",
@@ -86,6 +87,11 @@ const ChatUI = (() => {
     const shell = node("section", "shell");
     shell.lang = "zh-CN";
     shell.dataset.local = String(local);
+    let pickFiles;
+    function openLocalVideos() {
+      if (local) pickFiles?.();
+      else chrome.runtime.sendMessage("open-library");
+    }
 
     const rail = node("nav", "app-rail");
     rail.setAttribute("aria-label", "功能");
@@ -93,14 +99,16 @@ const ChatUI = (() => {
     profile.title = "chatfeibili";
     profile.append(node("span", "online-dot"));
     const railMessages = iconButton("message", "消息", "rail-button rail-selected", () => search.focus());
-    const railLocal = iconButton("folder", "打开本地视频", "rail-button", () => {
-      if (local) search.focus();
-      else chrome.runtime.sendMessage("open-library");
-    });
+    const railLocal = iconButton("folder", "打开本地视频", "rail-button", openLocalVideos);
     const railOnline = link("", "https://www.bilibili.com/", "icon-button rail-button");
     railOnline.title = "打开 B 站";
     railOnline.setAttribute("aria-label", "打开 B 站");
     railOnline.append(icon("video"));
+    for (const [entry, label] of [[railMessages, "消息"], [railLocal, "本地"], [railOnline, "B 站"]]) {
+      const caption = node("span", "rail-caption", label);
+      caption.setAttribute("aria-hidden", "true");
+      entry.append(caption);
+    }
     if (!local) railOnline.onclick = event => { event.preventDefault(); stream.scrollTop = 0; };
     const railBottom = node("span", "rail-brand", "C");
     railBottom.title = "chatfeibili";
@@ -116,6 +124,9 @@ const ChatUI = (() => {
     search.placeholder = "搜索视频";
     search.setAttribute("aria-label", "搜索当前会话的视频");
     searchBox.append(icon("search"), search);
+    const searchRow = node("div", "search-row");
+    const quickAdd = iconButton("plus", local ? "添加本地视频" : "打开本地播放器", "quick-add", openLocalVideos);
+    searchRow.append(searchBox, quickAdd);
     const list = node("nav", "session-list");
     list.setAttribute("aria-label", "会话");
     const online = link("", "https://www.bilibili.com/", "session");
@@ -156,7 +167,7 @@ const ChatUI = (() => {
       return element;
     });
     panelFooter.append(node("span", "app-name", "chatfeibili"), themes);
-    panel.append(panelHeader, searchBox, list, panelFooter);
+    panel.append(panelHeader, searchRow, list, panelFooter);
 
     const main = node("main", "main");
     const header = node("header", "chat-header");
@@ -181,10 +192,10 @@ const ChatUI = (() => {
     const composerText = node("p", "composer-text", local ? "拖入视频到聊天窗口" : "点击上方的视频卡片即可播放");
     const composerAction = node("div", "composer-action");
     if (!local) {
-      const localEntry = button("打开本地视频", "secondary", () => chrome.runtime.sendMessage("open-library"));
+      const localEntry = button("打开本地视频", "secondary", openLocalVideos);
       localEntry.prepend(icon("folder"));
       composerAction.append(localEntry);
-      composerTools.append(icon("video"));
+      composerTools.append(iconButton("search", "在会话中搜索", "", () => search.focus()));
     }
     composer.append(composerTools, composerText, composerAction);
     main.append(header, stream, noResults, composer);
@@ -222,6 +233,7 @@ const ChatUI = (() => {
       filter();
     }
     function setFilePicker(pick) {
+      pickFiles = pick;
       composerTools.append(iconButton("attachment", "选择本地视频文件", "", pick));
       composerAction.append(button("添加视频", "primary", pick));
     }
