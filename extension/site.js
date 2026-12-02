@@ -1,5 +1,7 @@
 (() => {
-  if (location.pathname !== "/") return;
+  // Bilibili can redirect the homepage to a locale path.
+  const homepage = /^\/(?:zh-(?:Hans|Hant)\/?)?$/i;
+  if (!homepage.test(location.pathname)) return;
   const { mount, node, link, button, icon, message, dateLabel, createPlayer } = ChatUI;
   const host = node("div");
   host.id = "chatfeibili-home";
@@ -52,7 +54,7 @@
     const info = node("div", "player-info");
     const title = node("h2", "", video.title);
     title.title = video.title;
-    const original = link("", "https://www.bilibili.com/video/" + video.id + "/", "icon-button");
+    const original = link("", video.url, "icon-button");
     original.title = "在 B 站打开";
     original.setAttribute("aria-label", original.title);
     original.append(icon("external"));
@@ -68,7 +70,8 @@
     let latest;
     for (const anchor of document.querySelectorAll('a[href*="/video/BV"]')) {
       const url = new URL(anchor.href, location.href);
-      const id = url.hostname === "www.bilibili.com" && url.pathname.match(/^\/video\/(BV[a-zA-Z0-9]+)\/?$/)?.[1];
+      const id = url.hostname === "www.bilibili.com"
+        && url.pathname.match(/^\/(?:zh-(?:Hans|Hant)\/)?video\/(BV[a-zA-Z0-9]+)\/?$/i)?.[1];
       if (!id || seen.has(id)) continue;
       const group = anchor.closest(".bili-video-card,.feed-card,.video-card,.video-page-card-small,article") || anchor;
       const title = group.querySelector("h3,[class*='info--tit'],[class*='card__title']")?.textContent.trim()
@@ -79,7 +82,7 @@
       const author = group.querySelector("[class*='author'],[class*='up-name']")?.textContent.trim() || "首页推荐";
       const { row, body } = message(author, "online");
       row.dataset.search = title + " " + author;
-      const video = { id, title, row, body };
+      const video = { id, title, row, body, url: location.origin + url.pathname };
       const card = button("", "card", () => play(video));
       card.setAttribute("aria-label", "播放 " + title);
       card.setAttribute("aria-pressed", "false");
