@@ -18,11 +18,17 @@
   </header>
   <main class="workspace">
     <section class="video-pane" aria-labelledby="video-title">
+      <div class="video-tools">
+        <button id="toggle-comments" type="button" aria-expanded="true" aria-controls="comment-panel">收起评论</button>
+      </div>
       <div id="player"></div>
       <h1 id="video-title">B 站视频</h1>
     </section>
-    <aside class="comments-pane" aria-labelledby="comment-title">
-      <h2 id="comment-title">评论</h2>
+    <aside id="comment-panel" class="comments-pane" aria-labelledby="comment-title">
+      <div class="comments-heading">
+        <h2 id="comment-title">评论</h2>
+        <button id="close-comments" type="button" aria-label="关闭评论栏" title="关闭评论栏">×</button>
+      </div>
       <div class="comment-stream">
         <p id="status" role="status"></p>
         <div id="comments"></div>

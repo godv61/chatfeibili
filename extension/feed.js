@@ -87,7 +87,7 @@ const BiliFeed = (() => {
         latest = video.title;
         const { row, body } = message(video.author || "B 站视频", "online");
         row.dataset.search = video.title + " " + video.author;
-        const card = button("", "card", () => openVideo(video));
+        const card = button("", "card video-card", () => openVideo(video));
         card.setAttribute("aria-label", "打开视频与评论 " + video.title);
         card.title = "打开视频会话";
         const cover = node("span", "cover");
@@ -103,9 +103,7 @@ const BiliFeed = (() => {
         playOverlay.append(icon("play"));
         cover.append(playOverlay);
         const copy = node("span", "card-copy");
-        const meta = node("span", "card-meta");
-        meta.append(node("span", "", "B 站视频"), icon("external"));
-        copy.append(node("span", "title", video.title), meta);
+        copy.append(node("span", "title", video.title));
         card.append(cover, copy);
         const inline = button("会话内播放", "inline-play", () => play(video, card, row, body));
         inline.setAttribute("aria-label", "会话内播放 " + video.title);

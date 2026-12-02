@@ -26,14 +26,24 @@ button { font: inherit; cursor: pointer; color: var(--accent); background: #fff;
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 36%);
   min-height: 0; height: calc(100dvh - 54px);
 }
+.workspace.comments-closed { grid-template-columns: minmax(0, 1fr); }
 .video-pane { min-width: 0; overflow: auto; padding: clamp(12px, 2.5vw, 27px); }
+.video-tools { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.video-tools button, .comments-heading button { font-size: 12px; padding: 4px 8px; }
+.video-tools button:hover, .comments-heading button:hover { background: var(--bubble); }
 #player iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 8px; background: #172236; }
 .video-pane h1 { margin-top: 14px; font-size: 17px; overflow-wrap: anywhere; }
 .comments-pane {
   display: flex; flex-direction: column; min-height: 0; background: var(--panel);
   border-left: 1px solid var(--line);
 }
-.comments-pane h2 { font-size: 15px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+.comments-pane[hidden] { display: none; }
+.comments-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 46px; padding: 8px 14px 8px 16px; border-bottom: 1px solid var(--line);
+}
+.comments-heading h2 { font-size: 15px; }
+.comments-heading button { width: 27px; height: 27px; padding: 0; font-size: 18px; line-height: 1; }
 .comment-stream { overflow: auto; padding: 12px 15px 18px; }
 #status { color: #55687e; font-size: 12px; }
 #status:empty { display: none; }

@@ -168,9 +168,14 @@ const ChatUI = (() => {
 
     const rail = node("nav", "app-rail");
     rail.setAttribute("aria-label", "功能");
-    const profile = node("div", "profile", "C");
-    profile.title = "chatfeibili";
-    profile.append(node("span", "online-dot"));
+    const profile = button("", "profile");
+    profile.title = "外观设置";
+    profile.setAttribute("aria-label", "外观设置");
+    profile.setAttribute("popovertarget", "appearance");
+    const mark = node("img");
+    mark.src = chrome.runtime.getURL("icons/32.png");
+    mark.alt = "";
+    profile.append(mark);
     const railMessages = iconButton("message", "消息", "rail-button rail-selected", () => search.focus());
     const railLocal = iconButton("folder", "打开本地视频", "rail-button", openLocalVideos);
     const railOnline = link("", "https://www.bilibili.com/", "icon-button rail-button");
@@ -188,14 +193,11 @@ const ChatUI = (() => {
       sessions.select("online");
       stream.scrollTop = 0;
     };
-    const railBottom = node("span", "rail-brand", "C");
-    railBottom.title = "chatfeibili";
-    rail.append(profile, railMessages, railLocal, railOnline, railBottom);
+    rail.append(profile, railMessages, railLocal, railOnline);
 
     const panel = node("aside", "session-panel");
     const panelHeader = node("div", "panel-header");
-    const platform = node("span", "platform-name");
-    panelHeader.append(node("h2", "", "消息"), platform);
+    panelHeader.append(node("h2", "", "消息"));
     const searchBox = node("label", "search-box");
     const search = node("input");
     search.type = "search";
@@ -219,17 +221,35 @@ const ChatUI = (() => {
     }
     const list = node("nav", "session-list");
     list.setAttribute("aria-label", "会话");
-    const panelFooter = node("div", "panel-footer");
-    const themes = node("div", "theme-switch");
-    themes.setAttribute("aria-label", "界面风格");
+    const themes = node("div", "appearance");
+    themes.id = "appearance";
+    themes.setAttribute("popover", "auto");
+    themes.setAttribute("role", "group");
+    themes.setAttribute("aria-label", "界面主题");
+    const appearanceHeading = node("div", "appearance-heading");
+    appearanceHeading.append(node("strong", "", "chatfeibili"), node("span", "", "界面主题"));
+    const themeError = node("p", "status");
+    themeError.setAttribute("role", "status");
+    themes.append(appearanceHeading);
     const themeButtons = ["飞书", "企微"].map((label, index) => {
       const value = index ? "wecom" : "feishu";
-      const element = button(label, "", () => chrome.storage.local.set({ theme: value }));
+      const element = button(label, "theme-option", async () => {
+        try {
+          await chrome.storage.local.set({ theme: value });
+          themes.hidePopover();
+          profile.focus({ preventScroll: true });
+        } catch {
+          themeError.textContent = "主题保存失败，请重试。";
+        }
+      });
       themes.append(element);
       return element;
     });
-    panelFooter.append(node("span", "app-name", "chatfeibili"), themes);
-    panel.append(panelHeader, searchRow, list, panelFooter);
+    themes.append(themeError);
+    themes.addEventListener("beforetoggle", event => {
+      if (event.newState === "open") themeError.textContent = "";
+    });
+    panel.append(panelHeader, searchRow, list);
 
     const main = node("main", "main");
     const header = node("header", "chat-header");
@@ -241,7 +261,11 @@ const ChatUI = (() => {
     actions.append(iconButton("search", "搜索视频", "", () => search.focus()));
     actions.append(iconButton("edit", "编辑会话", "", () => sessions.edit()));
     const videoActions = node("div", "video-actions");
-    const back = button("返回列表", "secondary", () => sessions.select("online"));
+    const back = button("返回列表", "secondary", () => {
+      sessions.select("online");
+      const focus = previousCard?.isConnected && !previousCard.hidden ? previousCard : list.querySelector("[aria-current]");
+      focus?.focus({ preventScroll: true });
+    });
     const originalVideo = link("", "https://www.bilibili.com/", "icon-button");
     originalVideo.title = "在 B 站打开";
     originalVideo.setAttribute("aria-label", originalVideo.title);
@@ -284,13 +308,12 @@ const ChatUI = (() => {
     if (local) composer.append(composerTools, composerText);
     composer.append(composerAction);
     main.append(header, stream, viewer, noResults, composer);
-    shell.append(rail, panel, main);
+    shell.append(rail, panel, main, themes);
     shadow.append(css, shell);
 
     function applyTheme(value) {
       const wecom = value === "wecom";
       shell.dataset.theme = wecom ? "wecom" : "feishu";
-      platform.textContent = wecom ? "企业微信" : "飞书";
       themeButtons.forEach((element, index) => {
         element.setAttribute("aria-pressed", String(wecom === (index === 1)));
       });
@@ -312,6 +335,8 @@ const ChatUI = (() => {
       noResults.hidden = !query || matches > 0;
     }
     let videoCount = 0;
+    let previousScroll = 0;
+    let previousCard;
     const sessions = ChatSessions.mount({
       list, shell, local, openLibrary: openLocalVideos,
       onHome: () => {
@@ -321,6 +346,10 @@ const ChatUI = (() => {
       },
       onSelect(entry, label) {
         const video = /^BV/.test(entry?.id ?? "");
+        if (video && viewer.hidden) {
+          previousScroll = stream.scrollTop;
+          previousCard = stream.contains(shadow.activeElement) ? shadow.activeElement : null;
+        }
         title.textContent = label;
         title.title = label;
         subtitle.textContent = video ? (entry.author ?? "") : (videoCount ? videoCount + " 个视频" : "");
@@ -344,6 +373,7 @@ const ChatUI = (() => {
         } else if (viewer.dataset.video) {
           viewer.replaceChildren();
           delete viewer.dataset.video;
+          stream.scrollTop = previousScroll;
         }
       }
     });

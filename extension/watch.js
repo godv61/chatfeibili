@@ -27,6 +27,20 @@
   frame.allow = "autoplay; fullscreen; picture-in-picture";
   document.querySelector("#player").append(frame);
 
+  const commentPanel = document.querySelector("#comment-panel");
+  const toggleComments = document.querySelector("#toggle-comments");
+  function showComments(show) {
+    commentPanel.hidden = !show;
+    toggleComments.textContent = show ? "收起评论" : "显示评论";
+    toggleComments.setAttribute("aria-expanded", String(show));
+    commentPanel.parentElement.classList.toggle("comments-closed", !show);
+  }
+  toggleComments.onclick = () => showComments(commentPanel.hidden);
+  document.querySelector("#close-comments").onclick = () => {
+    showComments(false);
+    toggleComments.focus({ preventScroll: true });
+  };
+
   function applyTheme(theme) {
     document.body.dataset.theme = theme === "wecom" ? "wecom" : "feishu";
   }
