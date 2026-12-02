@@ -1,12 +1,12 @@
 :root {
   font: 14px/1.55 Inter, "Microsoft YaHei UI", "PingFang SC", sans-serif;
-  color: #1c2b3d;
-  background: #eef2f8;
+  color: #24273a;
+  background: #f1f2f8;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-body { margin: 0; --accent: #2256ac; --bubble: #eaf0fa; --line: #dbe3ef; --panel: #fcfdff; }
-body[data-theme=wecom] { --accent: #285978; --bubble: #e1edf3; --line: #d9e4ea; --panel: #f6fafc; }
+body { margin: 0; --accent: #4c4da4; --bubble: #ececf8; --line: #e2e6ed; --panel: #fcfdff; }
+body[data-theme=wecom] { --accent: #276373; --bubble: #e3efef; --line: #dbe5e9; --panel: #f5f8f8; }
 h1, h2, p { margin: 0; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }

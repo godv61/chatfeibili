@@ -73,6 +73,20 @@ const ChatUI = (() => {
     return element;
   }
 
+  function decorateAvatar(element, kind, source) {
+    element.className = "avatar avatar-" + kind;
+    const fallback = () => element.replaceChildren(icon(kind === "local" ? "folder" : "video"));
+    if (!source) {
+      fallback();
+      return;
+    }
+    const picture = node("img");
+    picture.alt = "";
+    picture.src = source;
+    picture.onerror = fallback;
+    element.replaceChildren(picture);
+  }
+
   function message(sender, kind, mine = false) {
     const row = node("article", "message" + (mine ? " message-mine" : ""));
     const body = node("div", "message-body");
@@ -176,24 +190,17 @@ const ChatUI = (() => {
     rail.setAttribute("aria-label", "功能");
     const settings = iconButton("settings", "外观设置", "rail-button appearance-trigger");
     settings.setAttribute("popovertarget", "appearance");
-    const railMessages = iconButton("message", "消息", "rail-button rail-selected", () => search.focus());
+    const railMessages = iconButton("message", "消息", "rail-button rail-selected", () => {
+      sessions.select(local ? "local" : "online");
+    });
     const railLocal = iconButton("folder", "打开本地视频", "rail-button", openLocalVideos);
-    const railOnline = link("", "https://www.bilibili.com/", "icon-button rail-button");
-    railOnline.title = "打开 B 站";
-    railOnline.setAttribute("aria-label", "打开 B 站");
-    railOnline.append(icon("video"));
-    for (const [entry, label] of [[railMessages, "消息"], [railLocal, "本地"], [railOnline, "B 站"]]) {
+    const railSearch = iconButton("search", "打开搜索", "rail-button", () => search.focus());
+    for (const [entry, label] of [[railMessages, "消息"], [railSearch, "搜索"], [railLocal, "本地"]]) {
       const caption = node("span", "rail-caption", label);
       caption.setAttribute("aria-hidden", "true");
       entry.append(caption);
     }
-    if (!local) railOnline.onclick = event => {
-      event.preventDefault();
-      onHome?.();
-      sessions.select("online");
-      stream.scrollTop = 0;
-    };
-    rail.append(railMessages, railLocal, railOnline, settings);
+    rail.append(railMessages, railSearch, railLocal, settings);
 
     const panel = node("aside", "session-panel");
     const panelHeader = node("div", "panel-header");
@@ -254,9 +261,12 @@ const ChatUI = (() => {
     const main = node("main", "main");
     const header = node("header", "chat-header");
     const heading = node("div", "chat-heading");
+    const identity = node("div", "chat-identity");
+    const headingAvatar = avatar(local ? "local" : "online");
     const title = node("h1");
     const subtitle = node("p", "chat-subtitle");
     heading.append(title, subtitle);
+    identity.append(headingAvatar, heading);
     const actions = node("div", "header-actions");
     actions.append(iconButton("search", "搜索视频", "", () => search.focus()));
     actions.append(iconButton("edit", "编辑会话", "", () => sessions.edit()));
@@ -290,7 +300,7 @@ const ChatUI = (() => {
       original.append(icon("external"));
       actions.append(original);
     }
-    header.append(heading, actions, videoActions);
+    header.append(identity, actions, videoActions);
     const stream = node("div", "stream");
     const viewer = node("section", "session-viewer");
     viewer.hidden = true;
@@ -397,7 +407,7 @@ const ChatUI = (() => {
         onHome?.();
         stream.scrollTop = 0;
       },
-      onSelect(entry, label) {
+      onSelect(entry, label, image) {
         const video = /^BV/.test(entry?.id ?? "");
         if (video && viewer.hidden) {
           previousScroll = stream.scrollTop;
@@ -405,6 +415,11 @@ const ChatUI = (() => {
         }
         title.textContent = label;
         title.title = label;
+        const avatarKey = [entry?.id, image].join(":");
+        if (headingAvatar.dataset.key !== avatarKey) {
+          decorateAvatar(headingAvatar, entry?.id === "local" ? "local" : "online", image);
+          headingAvatar.dataset.key = avatarKey;
+        }
         subtitle.textContent = video ? (entry.author ?? "") : (videoCount ? videoCount + " 个视频" : "");
         subtitle.hidden = !subtitle.textContent;
         stream.setAttribute("aria-label", label);
@@ -445,5 +460,5 @@ const ChatUI = (() => {
     return { stream, header, shell, search, setCount, setFilePicker, openVideo: sessions.openVideo,
       showList: () => sessions.select("online") };
   }
-  return { node, button, link, icon, avatar, message, dateLabel, mount, createPlayer, videoId };
+  return { node, button, link, icon, avatar, decorateAvatar, message, dateLabel, mount, createPlayer, videoId };
 })();

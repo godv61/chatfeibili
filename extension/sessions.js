@@ -1,5 +1,5 @@
 const ChatSessions = (() => {
-  const { node, button, avatar } = ChatUI;
+  const { node, button, avatar, decorateAvatar } = ChatUI;
 
   const base = [
     { id: "online", title: "推荐" },
@@ -133,13 +133,7 @@ const ChatSessions = (() => {
         const label = profile?.name || entry.title;
         const tile = avatar(kind);
         const image = profile?.avatar || entry.cover;
-        if (image) {
-          const picture = node("img");
-          picture.alt = "";
-          picture.src = image;
-          picture.onerror = () => tile.replaceChildren(ChatUI.icon(kind === "local" ? "folder" : "video"));
-          tile.replaceChildren(picture);
-        }
+        if (image) decorateAvatar(tile, kind, image);
         const info = node("span", "session-info");
         info.append(node("span", "session-title", label));
         const preview = previews.get(entry.id) || entry.author;
@@ -151,17 +145,19 @@ const ChatSessions = (() => {
           select(entry.id);
         });
         item.title = label;
+        item.dataset.sessionId = entry.id;
         item.setAttribute("aria-label", label);
         if (entry.id === activeId) item.setAttribute("aria-current", "page");
         item.append(tile, info);
+        if (entry === videos[0]) nodes.push(node("div", "session-group-label", "最近观看"));
         nodes.push(item);
       }
       const focus = list.getRootNode().activeElement;
-      const focusedIndex = Array.from(list.children).indexOf(focus);
+      const focusedId = list.contains(focus) ? focus.dataset.sessionId : "";
       list.replaceChildren(...nodes);
-      if (focusedIndex !== -1) nodes[focusedIndex]?.focus({ preventScroll: true });
+      if (focusedId) nodes.find(item => item.dataset.sessionId === focusedId)?.focus({ preventScroll: true });
       const profile = profiles.get(activeId);
-      onSelect(selected, profile?.name || selected?.title || "");
+      onSelect(selected, profile?.name || selected?.title || "", profile?.avatar || selected?.cover);
     }
 
     function select(id) {

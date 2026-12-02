@@ -14,7 +14,9 @@ const BiliFeed = (() => {
       const title = group.querySelector("h3,[class*='info--tit'],[class*='card__title']")?.textContent.trim()
         || anchor.title.trim() || anchor.textContent.trim() || source?.alt.trim();
       if (!title) continue;
-      const author = group.querySelector("[class*='author'],[class*='up-name'],[class*='upname']")?.textContent.trim() || "";
+      const owner = group.querySelector(".bili-video-card__info--owner");
+      const author = group.querySelector("[class*='author'],[class*='up-name'],[class*='upname']")?.textContent.trim()
+        || owner?.textContent.split(/\s+·\s+/)[0].trim() || "";
       const coverUrl = source?.getAttribute("data-src") || source?.currentSrc || source?.getAttribute("src");
       let cover;
       if (coverUrl && URL.canParse(coverUrl, base)) {
@@ -85,7 +87,13 @@ const BiliFeed = (() => {
         if (seen.has(video.id)) continue;
         seen.add(video.id);
         latest = video.title;
-        const { row, body } = message(video.author || "B 站视频", "online");
+        const { row, body } = message(video.author, "online");
+        row.classList.add("video-message");
+        if (video.author) {
+          const badge = row.querySelector(".avatar");
+          badge.textContent = [...video.author][0].toLocaleUpperCase();
+          badge.dataset.tone = String(video.author.codePointAt(0) % 4);
+        }
         row.dataset.search = video.title + " " + video.author;
         const card = button("", "card video-card", () => openVideo(video));
         card.setAttribute("aria-label", "打开视频与评论 " + video.title);
@@ -105,7 +113,9 @@ const BiliFeed = (() => {
         const copy = node("span", "card-copy");
         copy.append(node("span", "title", video.title));
         card.append(cover, copy);
-        const inline = button("会话内播放", "inline-play", () => play(video, card, row, body));
+        const inline = button("", "icon-button inline-play", () => play(video, card, row, body));
+        inline.append(icon("video"));
+        inline.title = "会话内播放";
         inline.setAttribute("aria-label", "会话内播放 " + video.title);
         body.append(card, inline);
         feed.append(row);
