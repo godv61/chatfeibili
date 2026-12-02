@@ -1,5 +1,5 @@
 (() => {
-  const { node, button, icon, message, dateLabel, mount } = ChatUI;
+  const { node, button, icon, message, dateLabel, mount, createPlayer } = ChatUI;
   const { stream, header, shell, setCount, setFilePicker } = mount(document.querySelector("#app"), true);
   const input = node("input");
   input.type = "file";
@@ -24,7 +24,7 @@
   content.append(dateLabel(), welcome.row, queue, status);
   stream.append(content);
   const files = new Map();
-  const player = node("section", "player");
+  const { player, grip } = createPlayer(stream);
   let active;
 
   function save() {
@@ -61,8 +61,10 @@
     entry.card.setAttribute("aria-pressed", "true");
     entry.card.hidden = true;
     const info = node("div", "player-info");
+    const title = node("h2", "", entry.file.name);
+    title.title = entry.file.name;
     const close = button("收起", "secondary", () => { stop(); entry.card.focus(); });
-    info.append(node("h2", "", entry.file.name), close);
+    info.append(title, close, grip);
     player.replaceChildren(video, info);
     entry.body.append(player);
     entry.row.scrollIntoView({ block: "nearest", behavior: "smooth" });

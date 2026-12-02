@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "chatfeibili",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "用企微或飞书风格浏览 B 站推荐，在本地播放视频并记住进度。",
   "permissions": [
     "storage"

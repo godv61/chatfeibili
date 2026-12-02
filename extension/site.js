@@ -1,6 +1,6 @@
 (() => {
   if (location.pathname !== "/") return;
-  const { mount, node, link, button, icon, message, dateLabel } = ChatUI;
+  const { mount, node, link, button, icon, message, dateLabel, createPlayer } = ChatUI;
   const host = node("div");
   host.id = "chatfeibili-home";
   host.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:white";
@@ -26,7 +26,7 @@
   content.append(dateLabel(), status, feed);
   stream.append(content);
   const seen = new Set();
-  const player = node("section", "player");
+  const { player, grip } = createPlayer(stream);
   let active;
 
   function stop() {
@@ -50,9 +50,14 @@
     embed.allowFullscreen = true;
     embed.allow = "autoplay; fullscreen; picture-in-picture";
     const info = node("div", "player-info");
-    info.append(node("h2", "", video.title),
-      link("在 B 站打开 ↗", "https://www.bilibili.com/video/" + video.id + "/"),
-      button("收起", "secondary", () => { stop(); video.card.focus(); }));
+    const title = node("h2", "", video.title);
+    title.title = video.title;
+    const original = link("", "https://www.bilibili.com/video/" + video.id + "/", "icon-button");
+    original.title = "在 B 站打开";
+    original.setAttribute("aria-label", original.title);
+    original.append(icon("external"));
+    info.append(title, original,
+      button("收起", "secondary", () => { stop(); video.card.focus(); }), grip);
     player.replaceChildren(embed, info);
     video.body.append(player);
     video.row.scrollIntoView({ block: "nearest", behavior: "smooth" });

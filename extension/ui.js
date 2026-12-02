@@ -79,6 +79,77 @@ const ChatUI = (() => {
     }).format(new Date()));
   }
 
+  function createPlayer(stream) {
+    const player = node("section", "player");
+    const grip = button("", "player-grip");
+    grip.title = "拖动调节大小，也可使用方向键";
+    grip.setAttribute("role", "slider");
+    grip.setAttribute("aria-label", "视频窗口大小");
+    let drag;
+
+    function limits() {
+      const padding = getComputedStyle(stream);
+      const inset = parseFloat(getComputedStyle(player).getPropertyValue("--message-inset"));
+      const width = stream.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight) - inset;
+      const height = stream.clientHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
+      const max = Math.max(0, Math.floor(Math.min(width, Math.max(260, (height - 78) * 16 / 9))));
+      return { min: Math.min(168, max), max };
+    }
+
+    function syncSize() {
+      if (!player.getClientRects().length) return;
+      const { min, max } = limits();
+      player.style.setProperty("--player-limit", max + "px");
+      grip.setAttribute("aria-valuemin", min);
+      grip.setAttribute("aria-valuemax", max);
+      const width = Math.round(player.getBoundingClientRect().width);
+      grip.setAttribute("aria-valuenow", width);
+      grip.setAttribute("aria-valuetext", width + " 像素宽");
+    }
+
+    const observer = new ResizeObserver(syncSize);
+    observer.observe(stream);
+    observer.observe(player);
+
+    function resize(width) {
+      const { min, max } = limits();
+      player.style.setProperty("--player-width", Math.round(Math.max(min, Math.min(max, width))) + "px");
+      syncSize();
+      grip.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    }
+
+    grip.onpointerdown = event => {
+      if (drag || event.button !== 0) return;
+      event.preventDefault();
+      grip.focus({ preventScroll: true });
+      const left = getComputedStyle(grip).order === "-1";
+      drag = { id: event.pointerId, x: event.clientX, width: player.getBoundingClientRect().width, direction: left ? -1 : 1 };
+      grip.setPointerCapture(event.pointerId);
+      player.dataset.resizing = "";
+    };
+    grip.onpointermove = event => {
+      if (event.pointerId !== drag?.id) return;
+      resize(drag.width + (event.clientX - drag.x) * drag.direction);
+    };
+    function finishDrag(event) {
+      if (event.pointerId !== drag?.id) return;
+      drag = undefined;
+      delete player.dataset.resizing;
+    }
+    grip.onpointerup = grip.onpointercancel = grip.onlostpointercapture = finishDrag;
+
+    grip.onkeydown = event => {
+      const direction = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
+      const { min, max } = limits();
+      const current = player.getBoundingClientRect().width;
+      const width = direction ? current + direction * 24 : { Home: min, End: max }[event.key];
+      if (!Number.isFinite(width)) return;
+      event.preventDefault();
+      resize(width);
+    };
+    return { player, grip };
+  }
+
   function mount(host, local, showOriginal) {
     const shadow = host.attachShadow({ mode: "open" });
     const css = node("link");
@@ -239,5 +310,5 @@ const ChatUI = (() => {
     }
     return { stream, header, shell, setCount, setFilePicker, filter };
   }
-  return { node, button, link, icon, avatar, message, dateLabel, mount };
+  return { node, button, link, icon, avatar, message, dateLabel, mount, createPlayer };
 })();
