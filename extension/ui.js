@@ -188,23 +188,28 @@ const ChatUI = (() => {
 
     const rail = node("nav", "app-rail");
     rail.setAttribute("aria-label", "功能");
+    const brand = node("div", "rail-brand");
+    const logo = node("img");
+    logo.alt = "";
+    logo.src = chrome.runtime.getURL("icons/48.png");
+    brand.append(logo, node("span", "brand-name", "chatfeibili"));
     const settings = iconButton("settings", "外观设置", "rail-button appearance-trigger");
     settings.setAttribute("popovertarget", "appearance");
-    const railMessages = iconButton("message", "消息", "rail-button rail-selected", () => {
+    const railMessages = iconButton("message", "会话", "rail-button rail-selected", () => {
       sessions.select(local ? "local" : "online");
     });
     const railLocal = iconButton("folder", "打开本地视频", "rail-button", openLocalVideos);
     const railSearch = iconButton("search", "打开搜索", "rail-button", () => search.focus());
-    for (const [entry, label] of [[railMessages, "消息"], [railSearch, "搜索"], [railLocal, "本地"]]) {
+    for (const [entry, label] of [[railMessages, "会话"], [railSearch, "搜索"], [railLocal, "本地视频"], [settings, "外观"]]) {
       const caption = node("span", "rail-caption", label);
       caption.setAttribute("aria-hidden", "true");
       entry.append(caption);
     }
-    rail.append(railMessages, railSearch, railLocal, settings);
+    rail.append(brand, railMessages, railSearch, railLocal, settings);
 
     const panel = node("aside", "session-panel");
     const panelHeader = node("div", "panel-header");
-    panelHeader.append(node("h2", "", "消息"));
+    panelHeader.append(node("h2", "", "会话"));
     const searchBox = node("label", "search-box");
     const search = node("input");
     search.type = "search";
@@ -212,13 +217,13 @@ const ChatUI = (() => {
     search.setAttribute("aria-label", onSearch ? "搜索 B 站视频" : "搜索当前会话的视频");
     searchBox.append(icon("search"), search);
     const searchRow = node(onSearch ? "form" : "div", "search-row");
-    searchRow.classList.toggle("site-search-row", Boolean(onSearch));
     const quickAdd = iconButton("plus", local ? "添加本地视频" : "打开本地播放器", "quick-add", openLocalVideos);
-    searchRow.append(searchBox, quickAdd);
+    panelHeader.append(quickAdd);
+    searchRow.append(searchBox);
     if (onSearch) {
       const submit = iconButton("search", "提交 B 站搜索", "search-submit");
       submit.type = "submit";
-      searchRow.insertBefore(submit, quickAdd);
+      searchRow.append(submit);
       searchRow.onsubmit = event => {
         event.preventDefault();
         const query = search.value.trim();
@@ -307,11 +312,9 @@ const ChatUI = (() => {
     const noResults = node("p", "no-results", "没有找到匹配的视频");
     noResults.hidden = true;
     const composer = node("footer", "composer");
-    const composerTools = node("div", "composer-tools");
     const composerText = node("p", "composer-text", "拖入视频到聊天窗口");
-    const composerAction = node("div", "composer-action");
     if (local) {
-      composer.append(composerTools, composerText, composerAction);
+      composer.append(composerText);
     } else {
       const lookup = node("form", "composer-lookup");
       const input = node("textarea", "composer-input");
@@ -365,9 +368,8 @@ const ChatUI = (() => {
           else open.disabled = false;
         }
       };
-      const controls = node("div", "composer-lookup-actions");
-      controls.append(iconButton("folder", "打开本地视频", "", openLocalVideos), note, open);
-      lookup.append(input, controls);
+      const attachment = iconButton("folder", "打开本地视频", "composer-attach", openLocalVideos);
+      lookup.append(input, attachment, open, note);
       composer.append(lookup);
     }
     main.append(header, stream, viewer, noResults, composer);
@@ -454,8 +456,9 @@ const ChatUI = (() => {
     }
     function setFilePicker(pick) {
       pickFiles = pick;
-      composerTools.append(iconButton("attachment", "选择本地视频文件", "", pick));
-      composerAction.append(button("添加视频", "primary", pick));
+      const add = button("添加视频", "primary", pick);
+      add.prepend(icon("attachment"));
+      composer.append(add);
     }
     return { stream, header, shell, search, setCount, setFilePicker, openVideo: sessions.openVideo,
       showList: () => sessions.select("online") };

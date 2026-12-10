@@ -1,12 +1,18 @@
 :root {
   font: 14px/1.55 Inter, "Microsoft YaHei UI", "PingFang SC", sans-serif;
-  color: #24273a;
-  background: #f1f2f8;
+  color: #20263a;
+  background: #fff;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-body { margin: 0; --accent: #4c4da4; --bubble: #ececf8; --line: #e2e6ed; --panel: #fcfdff; }
-body[data-theme=wecom] { --accent: #276373; --bubble: #e3efef; --line: #dbe5e9; --panel: #f5f8f8; }
+body {
+  margin: 0; --accent: #3b51c3; --bubble: #f0f3fa; --line: #e4e8f2;
+  --panel: #fbfcff; --canvas: #fff; --muted: #647085; --avatar-radius: 50%;
+}
+body[data-theme=wecom] {
+  --accent: #2562ac; --bubble: #e6edf7; --line: #dde6f0;
+  --panel: #edf2f8; --canvas: #f5f8fc; --muted: #5e7189; --avatar-radius: 6px;
+}
 h1, h2, p { margin: 0; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -23,15 +29,15 @@ button { font: inherit; cursor: pointer; color: var(--accent); background: #fff;
 .embedded .title-bar { display: none; }
 .embedded .workspace { height: 100dvh; }
 .workspace {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 36%);
-  min-height: 0; height: calc(100dvh - 54px);
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(235px, 32%, 390px);
+  min-height: 0; height: calc(100dvh - 54px); background: var(--canvas);
 }
 .workspace.comments-closed { grid-template-columns: minmax(0, 1fr); }
 .video-pane { min-width: 0; overflow: auto; padding: clamp(12px, 2.5vw, 27px); }
-.video-tools { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.video-tools { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 .video-tools button, .comments-heading button { font-size: 12px; padding: 4px 8px; }
 .video-tools button:hover, .comments-heading button:hover { background: var(--bubble); }
-#player iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 8px; background: #172236; }
+#player iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 10px; background: #172236; }
 .video-pane h1 { margin-top: 14px; font-size: 17px; overflow-wrap: anywhere; }
 .comments-pane {
   display: flex; flex-direction: column; min-height: 0; background: var(--panel);
@@ -40,27 +46,27 @@ button { font: inherit; cursor: pointer; color: var(--accent); background: #fff;
 .comments-pane[hidden] { display: none; }
 .comments-heading {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  min-height: 46px; padding: 8px 14px 8px 16px; border-bottom: 1px solid var(--line);
+  min-height: 49px; padding: 8px 14px 8px 16px; border-bottom: 1px solid var(--line);
 }
 .comments-heading h2 { font-size: 15px; }
 .comments-heading button { width: 27px; height: 27px; padding: 0; font-size: 18px; line-height: 1; }
-.comment-stream { overflow: auto; padding: 12px 15px 18px; }
-#status { color: #55687e; font-size: 12px; }
+.comment-stream { overflow: auto; scrollbar-width: thin; padding: 12px 13px 18px; }
+#status { color: var(--muted); font-size: 12px; }
 #status:empty { display: none; }
 .comment { display: flex; gap: 9px; margin: 6px 0 13px; }
 .avatar {
   display: grid; place-items: center; width: 30px; height: 30px; flex: none;
-  color: #2a486e; background: #d4e4f7; border-radius: 8px; font-size: 12px; font-weight: 700;
+  color: var(--accent); background: #e0e8fc; border-radius: var(--avatar-radius); font-size: 12px; font-weight: 650;
 }
 .comment-content { min-width: 0; flex: 1; }
 .comment-heading { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin-bottom: 4px; font-size: 12px; }
-.comment-heading span { color: #5e7085; font-size: 10px; }
-.bubble { padding: 8px 10px; background: var(--bubble); border-radius: 3px 8px 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.comment-heading span { color: var(--muted); font-size: 11px; }
+.bubble { padding: 8px 10px; background: var(--bubble); border-radius: 4px 10px 10px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .replies { border-left: 2px solid var(--line); margin: 6px 0 0 5px; padding-left: 8px; color: #4b5f76; font-size: 12px; overflow-wrap: anywhere; }
 .replies p { margin: 3px 0; white-space: pre-wrap; }
 .replies summary { cursor: pointer; color: var(--accent); }
 #more { margin-top: 5px; }
-@media (max-width: 700px) {
+@media (max-width: 640px) {
   .workspace, .embedded .workspace { display: block; height: auto; }
   .video-pane { overflow: visible; }
   .comments-pane { border-left: 0; border-top: 1px solid var(--line); }
