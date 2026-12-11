@@ -1,17 +1,17 @@
 :root {
-  font: 14px/1.55 Inter, "Microsoft YaHei UI", "PingFang SC", sans-serif;
-  color: #20263a;
+  font: 14px/1.55 "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  color: #1f2329;
   background: #fff;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
 body {
-  margin: 0; --accent: #3b51c3; --bubble: #f0f3fa; --line: #e4e8f2;
-  --panel: #fbfcff; --canvas: #fff; --muted: #647085; --avatar-radius: 50%;
+  margin: 0; --accent: #3370ff; --bubble: #f5f6f7; --line: #e5e6eb;
+  --panel: #fafbfc; --canvas: #fff; --muted: #8f959e; --avatar-radius: 50%;
 }
 body[data-theme=wecom] {
-  --accent: #2562ac; --bubble: #e6edf7; --line: #dde6f0;
-  --panel: #edf2f8; --canvas: #f5f8fc; --muted: #5e7189; --avatar-radius: 6px;
+  --accent: #267ef0; --bubble: #f2f3f5; --line: #e6e8eb;
+  --panel: #f7f8fa; --canvas: #f5f6f7; --muted: #8a9199; --avatar-radius: 4px;
 }
 h1, h2, p { margin: 0; }
 a { color: var(--accent); text-decoration: none; }
@@ -59,9 +59,11 @@ button { font: inherit; cursor: pointer; color: var(--accent); background: #fff;
   color: var(--accent); background: #e0e8fc; border-radius: var(--avatar-radius); font-size: 12px; font-weight: 650;
 }
 .comment-content { min-width: 0; flex: 1; }
-.comment-heading { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin-bottom: 4px; font-size: 12px; }
+.comment-heading { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin-bottom: 4px; font-size: 12px; color: var(--accent); font-weight: 500; }
 .comment-heading span { color: var(--muted); font-size: 11px; }
-.bubble { padding: 8px 10px; background: var(--bubble); border-radius: 4px 10px 10px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.bubble { padding: 8px 10px; background: var(--bubble); border-radius: 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
+body[data-theme=wecom] .bubble { border-radius: 4px; }
+body[data-theme=wecom] .comment-heading { color: var(--muted); font-weight: 400; }
 .replies { border-left: 2px solid var(--line); margin: 6px 0 0 5px; padding-left: 8px; color: #4b5f76; font-size: 12px; overflow-wrap: anywhere; }
 .replies p { margin: 3px 0; white-space: pre-wrap; }
 .replies summary { cursor: pointer; color: var(--accent); }
