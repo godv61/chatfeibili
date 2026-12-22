@@ -7,7 +7,7 @@
   host.id = "chatfeibili-home";
   host.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:white";
   document.body.append(host);
-  const reopen = button("打开 chatfeibili", "", () => {
+  const reopen = button("返回会话", "", () => {
     host.hidden = false;
     reopen.hidden = true;
     collect();
@@ -50,7 +50,7 @@
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["href", "title"] });
   setTimeout(() => {
     if (feed.status.textContent === "正在读取首页视频…") {
-      feed.status.textContent = "暂未读到推荐视频。可以返回 B 站原版，检查首页是否已加载。";
+      feed.status.textContent = "暂未读到推荐视频。可在「外观」中选择「返回原网页」检查首页是否已加载。";
     }
   }, 5000);
 })();

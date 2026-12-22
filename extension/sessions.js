@@ -2,8 +2,8 @@ const ChatSessions = (() => {
   const { node, button, avatar, decorateAvatar } = ChatUI;
 
   const base = [
-    { id: "online", title: "推荐" },
-    { id: "local", title: "本地" }
+    { id: "online", title: "推荐", author: "B 站首页推荐" },
+    { id: "local", title: "本地", author: "添加或拖入本地视频" }
   ];
   const profileKey = id => "session-profile:" + id;
 
@@ -24,7 +24,7 @@ const ChatSessions = (() => {
     }
   }
 
-  function mount({ list, shell, local, openLibrary, onHome, onSelect }) {
+  function mount({ list, shortcuts, shell, local, openLibrary, onHome, onSelect }) {
     const home = local ? "local" : "online";
     let activeId = home;
     let videos = [];
@@ -126,6 +126,7 @@ const ChatSessions = (() => {
 
     function render() {
       const nodes = [];
+      const recent = [];
       const selected = entries().find(entry => entry.id === activeId);
       for (const entry of entries()) {
         const kind = entry.id === "local" ? "local" : "online";
@@ -135,7 +136,15 @@ const ChatSessions = (() => {
         const image = profile?.avatar || entry.cover;
         if (image) decorateAvatar(tile, kind, image);
         const info = node("span", "session-info");
-        info.append(node("span", "session-title", label));
+        const line = node("span", "session-line");
+        line.append(node("span", "session-title", label));
+        if (entry.openedAt) {
+          const date = new Date(entry.openedAt);
+          const today = date.toDateString() === new Date().toDateString();
+          const format = today ? { hour: "2-digit", minute: "2-digit", hour12: false } : { month: "numeric", day: "numeric" };
+          line.append(node("time", "", date.toLocaleString("zh-CN", format)));
+        }
+        info.append(line);
         const preview = previews.get(entry.id) || entry.author;
         if (preview) info.append(node("span", "session-preview", preview));
         const item = button("", "session", () => {
@@ -149,13 +158,24 @@ const ChatSessions = (() => {
         item.setAttribute("aria-label", label);
         if (entry.id === activeId) item.setAttribute("aria-current", "page");
         item.append(tile, info);
+        if (!local && kind === "online" && entry.id !== "online" && recent.length < 5) {
+          const shortcut = button("", "shortcut", () => select(entry.id));
+          shortcut.title = label;
+          shortcut.dataset.sessionId = entry.id;
+          const picture = avatar(kind);
+          if (image) decorateAvatar(picture, kind, image);
+          shortcut.append(picture, node("span", "shortcut-label", profile?.name || entry.author || label));
+          recent.push(shortcut);
+        }
         if (entry === videos[0]) nodes.push(node("div", "session-group-label", "最近观看"));
         nodes.push(item);
       }
       const focus = list.getRootNode().activeElement;
-      const focusedId = list.contains(focus) ? focus.dataset.sessionId : "";
+      const focusedId = focus?.dataset.sessionId;
+      const targets = shortcuts.contains(focus) ? recent : nodes;
+      shortcuts.replaceChildren(...recent);
       list.replaceChildren(...nodes);
-      if (focusedId) nodes.find(item => item.dataset.sessionId === focusedId)?.focus({ preventScroll: true });
+      if (focusedId) targets.find(item => item.dataset.sessionId === focusedId)?.focus({ preventScroll: true });
       const profile = profiles.get(activeId);
       onSelect(selected, profile?.name || selected?.title || "", profile?.avatar || selected?.cover);
     }

@@ -72,7 +72,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       const others = entries.filter(entry => entry.id !== id);
       if (!video) return others;
       const entry = video.title === id ? entries[index] ?? video : video;
-      return [entry, ...others].slice(0, 30);
+      return [{ ...entry, openedAt: Date.now() }, ...others].slice(0, 30);
     }).then(
       sessions => respond({ sessions }),
       () => respond({ ok: false })

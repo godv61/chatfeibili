@@ -1,7 +1,6 @@
 (() => {
   const { node, button, link } = ChatUI;
   const { stream, search, setCount, openVideo, showList } = ChatUI.mount(document.querySelector("#app"), false, {
-    sourceLink: "https://www.bilibili.com/",
     onSearch: startSearch,
     onHome: showRecommendations
   });

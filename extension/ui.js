@@ -27,6 +27,10 @@ const ChatUI = (() => {
     video: "M4 5h16v14H4V5Zm6 4 5 3-5 3V9",
     search: "m16 16 5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
     plus: "M12 4v16M4 12h16",
+    list: "M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1",
+    top: "M5 4h14M12 20V8m-6 6 6-6 6 6",
+    bottom: "M5 20h14M12 4v12m-6-6 6 6 6-6",
+    send: "M3 3l19 9-19 9 3-9-3-9Zm3 9h16",
     external: "M14 3h7v7m0-7L11 13M10 5H4v15h15v-6",
     window: "M4 5h16v14H4V5Zm0 4h16",
     play: "m9 5 11 7-11 7V5",
@@ -111,7 +115,9 @@ const ChatUI = (() => {
 
     function limits() {
       const padding = getComputedStyle(stream);
-      const inset = parseFloat(getComputedStyle(player).getPropertyValue("--message-inset"));
+      const row = player.closest(".message");
+      const picture = row.querySelector(".avatar");
+      const inset = picture.offsetWidth ? picture.offsetWidth + parseFloat(getComputedStyle(row).columnGap) : 0;
       const width = stream.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight) - inset;
       const height = stream.clientHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
       const max = Math.max(0, Math.floor(Math.min(width, Math.max(260, (height - 78) * 16 / 9))));
@@ -172,7 +178,7 @@ const ChatUI = (() => {
     return { player, grip };
   }
 
-  function mount(host, local, { showOriginal, openFeedWindow, sourceLink, onSearch, onHome } = {}) {
+  function mount(host, local, { showOriginal, openFeedWindow, onSearch, onHome } = {}) {
     const shadow = host.attachShadow({ mode: "open" });
     const css = node("link");
     css.rel = "stylesheet";
@@ -188,34 +194,33 @@ const ChatUI = (() => {
 
     const rail = node("nav", "app-rail");
     rail.setAttribute("aria-label", "功能");
-    const brand = node("div", "rail-brand");
-    const logo = node("img");
-    logo.alt = "";
-    logo.src = chrome.runtime.getURL("icons/48.png");
-    brand.append(logo, node("span", "brand-name", "chatfeibili"));
     const settings = iconButton("settings", "外观设置", "rail-button appearance-trigger");
     settings.setAttribute("popovertarget", "appearance");
-    const railMessages = iconButton("message", "会话", "rail-button rail-selected", () => {
+    const railMessages = iconButton("message", "消息", "rail-button rail-selected", () => {
       sessions.select(local ? "local" : "online");
     });
     const railLocal = iconButton("folder", "打开本地视频", "rail-button", openLocalVideos);
-    const railSearch = iconButton("search", "打开搜索", "rail-button", () => search.focus());
-    for (const [entry, label] of [[railMessages, "会话"], [railSearch, "搜索"], [railLocal, "本地视频"], [settings, "外观"]]) {
+    const railSearch = iconButton("search", "打开搜索", "rail-button rail-search", () => search.focus());
+    const railDirectory = iconButton("list", "视频目录", "rail-button", toggleDirectory);
+    for (const [entry, label] of [[railMessages, "消息"], [railSearch, "搜索"], [railLocal, "本地视频"], [railDirectory, "视频目录"], [settings, "外观"]]) {
       const caption = node("span", "rail-caption", label);
       caption.setAttribute("aria-hidden", "true");
       entry.append(caption);
     }
-    rail.append(brand, railMessages, railSearch, railLocal, settings);
+    rail.append(railMessages, railSearch, railLocal, railDirectory, settings);
 
     const panel = node("aside", "session-panel");
     const panelHeader = node("div", "panel-header");
-    panelHeader.append(node("h2", "", "会话"));
-    const searchBox = node("label", "search-box");
+    const panelTitle = node("h2", "", "消息");
+    panelTitle.prepend(icon("list"));
+    panelHeader.append(panelTitle);
+    const searchBox = node("div", "search-box");
     const search = node("input");
     search.type = "search";
-    search.placeholder = onSearch ? "搜索 B 站视频" : "搜索视频";
+    search.placeholder = "搜索 Ctrl+K";
+    search.setAttribute("aria-keyshortcuts", "Control+k Meta+k");
     search.setAttribute("aria-label", onSearch ? "搜索 B 站视频" : "搜索当前会话的视频");
-    searchBox.append(icon("search"), search);
+    searchBox.append(search);
     const searchRow = node(onSearch ? "form" : "div", "search-row");
     const quickAdd = iconButton("plus", local ? "添加本地视频" : "打开本地播放器", "quick-add", openLocalVideos);
     panelHeader.append(quickAdd);
@@ -223,14 +228,26 @@ const ChatUI = (() => {
     if (onSearch) {
       const submit = iconButton("search", "提交 B 站搜索", "search-submit");
       submit.type = "submit";
-      searchRow.append(submit);
+      searchBox.prepend(submit);
       searchRow.onsubmit = event => {
         event.preventDefault();
         const query = search.value.trim();
         if (query) onSearch(query);
         else onHome?.();
       };
+    } else {
+      searchBox.prepend(icon("search"));
+      searchBox.onclick = () => search.focus();
     }
+    document.addEventListener("keydown", event => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k" ||
+          event.isComposing || host.hidden || shell.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      search.focus();
+      search.select();
+    });
+    const shortcuts = node("nav", "shortcuts");
+    shortcuts.setAttribute("aria-label", "最近观看快捷入口");
     const list = node("nav", "session-list");
     list.setAttribute("aria-label", "会话");
     const themes = node("div", "appearance");
@@ -239,7 +256,7 @@ const ChatUI = (() => {
     themes.setAttribute("role", "group");
     themes.setAttribute("aria-label", "界面主题");
     const appearanceHeading = node("div", "appearance-heading");
-    appearanceHeading.append(node("strong", "", "chatfeibili"), node("span", "", "界面主题"));
+    appearanceHeading.append(node("strong", "", "界面主题"));
     const themeError = node("p", "status");
     themeError.setAttribute("role", "status");
     themes.append(appearanceHeading);
@@ -258,10 +275,16 @@ const ChatUI = (() => {
       return element;
     });
     themes.append(themeError);
+    if (showOriginal) {
+      themes.append(button("返回原网页", "theme-option", () => {
+        themes.hidePopover();
+        showOriginal();
+      }));
+    }
     themes.addEventListener("beforetoggle", event => {
       if (event.newState === "open") themeError.textContent = "";
     });
-    panel.append(panelHeader, searchRow, list);
+    panel.append(panelHeader, shortcuts, list);
 
     const main = node("main", "main");
     const header = node("header", "chat-header");
@@ -295,23 +318,31 @@ const ChatUI = (() => {
       desktop.title = "在独立窗口打开";
       actions.append(desktop);
     }
-    if (showOriginal) {
-      const original = button("返回 B 站原版", "original-button", showOriginal);
-      original.append(icon("external"));
-      actions.append(original);
-    }
-    if (sourceLink) {
-      const original = link("打开 B 站首页", sourceLink, "original-button");
-      original.append(icon("external"));
-      actions.append(original);
-    }
-    header.append(identity, actions, videoActions);
+    const tabs = node("div", "chat-tabs");
+    const messagesTab = button("消息", "chat-tab", () => setDirectory(false));
+    const directoryTab = button("视频目录", "chat-tab", toggleDirectory);
+    const filesTab = button(local ? "添加文件" : "本地文件", "chat-tab", openLocalVideos);
+    messagesTab.prepend(icon("message"));
+    directoryTab.prepend(icon("list"));
+    filesTab.prepend(icon("folder"));
+    tabs.append(messagesTab, directoryTab, filesTab);
+    header.append(identity, actions, videoActions, tabs);
     const stream = node("div", "stream");
     const viewer = node("section", "session-viewer");
     viewer.hidden = true;
     const noResults = node("p", "no-results", "没有找到匹配的视频");
     noResults.hidden = true;
     const composer = node("footer", "composer");
+    const toolbar = node("div", "composer-tools");
+    const directoryTool = iconButton("list", "视频目录", "", toggleDirectory);
+    toolbar.append(
+      iconButton("folder", local ? "选择本地视频" : "打开本地视频", "", openLocalVideos),
+      iconButton("search", "搜索视频", "", () => search.focus()),
+      directoryTool,
+      iconButton("top", "回到顶部", "", () => { stream.scrollTop = 0; }),
+      iconButton("bottom", "跳到底部", "", () => { stream.scrollTop = stream.scrollHeight; })
+    );
+    composer.append(toolbar);
     const composerText = node("p", "composer-text", "拖入视频到聊天窗口");
     if (local) {
       composer.append(composerText);
@@ -320,9 +351,11 @@ const ChatUI = (() => {
       const input = node("textarea", "composer-input");
       input.placeholder = "输入关键词，或粘贴视频链接";
       input.setAttribute("aria-label", "关键词或 B 站视频链接");
-      input.rows = 2;
+      input.rows = 1;
       input.maxLength = 2000;
-      const open = button("查找", "primary");
+      const open = button("", "primary");
+      const openLabel = node("span");
+      open.append(openLabel, icon("send"));
       open.type = "submit";
       open.disabled = true;
       const note = node("p", "status composer-status");
@@ -334,10 +367,11 @@ const ChatUI = (() => {
       }
       input.oninput = () => {
         const value = input.value.trim();
-        open.textContent = readId(value) ? "打开视频" : "查找";
+        open.title = openLabel.textContent = readId(value) ? "打开视频" : "查找";
         open.disabled = submitting || !value;
         note.textContent = "";
       };
+      input.oninput();
       input.onkeydown = event => {
         if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
         event.preventDefault();
@@ -368,17 +402,65 @@ const ChatUI = (() => {
           else open.disabled = false;
         }
       };
-      const attachment = iconButton("folder", "打开本地视频", "composer-attach", openLocalVideos);
-      lookup.append(input, attachment, open, note);
+      lookup.append(input, open, note);
       composer.append(lookup);
     }
-    main.append(header, stream, viewer, noResults, composer);
+    const directory = node("aside", "directory");
+    directory.id = "video-directory";
+    directory.setAttribute("aria-label", "视频目录");
+    const directoryHeader = node("div", "directory-header");
+    const closeDirectory = iconButton("close", "收起视频目录", "", () => {
+      setDirectory(false);
+      railDirectory.focus({ preventScroll: true });
+    });
+    directoryHeader.append(node("h2", "", "会话信息"), closeDirectory);
+    const description = node("p", "directory-about", local
+      ? "本地文件仅在此窗口播放。再次添加同一文件可继续上次的进度。"
+      : "点击视频卡片查看播放页和评论，或使用卡片右侧的按钮在会话内播放。");
+    const indexTitle = node("h2", "directory-title", "视频目录 · 0");
+    const indexList = node("div", "directory-list");
+    directory.append(directoryHeader, description, indexTitle, indexList);
+    const conversation = node("div", "conversation");
+    conversation.append(stream, noResults, composer);
+    main.append(header, conversation, directory, viewer);
     shell.append(rail, panel, main, themes);
     shadow.append(css, shell);
 
+    const compact = matchMedia("(max-width: 980px)");
+    const wide = matchMedia("(min-width: 1080px)");
+    function positionSearch() {
+      const inRail = shell.dataset.theme === "feishu" && !compact.matches;
+      if (inRail) rail.prepend(searchRow);
+      else panelHeader.after(searchRow);
+    }
+    function setDirectory(open) {
+      directory.hidden = !open;
+      for (const control of [directoryTab, railDirectory, directoryTool]) {
+        control.setAttribute("aria-controls", directory.id);
+        control.setAttribute("aria-expanded", String(open));
+      }
+      messagesTab.setAttribute("aria-pressed", String(!open));
+    }
+    function toggleDirectory() {
+      if (!viewer.hidden) {
+        sessions.select(local ? "local" : "online");
+        setDirectory(true);
+      } else setDirectory(directory.hidden);
+    }
+    shell.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !directory.hidden && !wide.matches &&
+          viewer.hidden && !shell.querySelector("dialog[open]") && !themes.matches(":popover-open")) closeDirectory.click();
+    });
+    function defaultDirectory() {
+      setDirectory(wide.matches && shell.dataset.theme === "wecom");
+    }
+    compact.addEventListener("change", positionSearch);
+    wide.addEventListener("change", defaultDirectory);
     function applyTheme(value) {
       const wecom = value === "wecom";
       shell.dataset.theme = wecom ? "wecom" : "feishu";
+      positionSearch();
+      defaultDirectory();
       themeButtons.forEach((element, index) => {
         element.setAttribute("aria-pressed", String(wecom === (index === 1)));
       });
@@ -389,6 +471,22 @@ const ChatUI = (() => {
       if (area === "local" && changes.theme) applyTheme(changes.theme.newValue);
     });
 
+    function updateDirectory() {
+      const items = [];
+      for (const row of stream.querySelectorAll("[data-search]:not([hidden])")) {
+        const label = row.querySelector(".title").textContent;
+        const item = button("", "directory-item", () => {
+          if (!wide.matches) setDirectory(false);
+          row.scrollIntoView({ block: "center" });
+          row.querySelector(".card:not([hidden]), .player-grip")?.focus({ preventScroll: true });
+        });
+        item.title = label;
+        item.append(icon(local ? "file" : "video"), node("span", "", label));
+        items.push(item);
+      }
+      indexTitle.textContent = "视频目录 · " + items.length;
+      indexList.replaceChildren(...items);
+    }
     function filter() {
       const query = search.value.trim().toLocaleLowerCase();
       const messages = stream.querySelectorAll("[data-search]");
@@ -398,12 +496,13 @@ const ChatUI = (() => {
         if (!item.hidden) matches++;
       }
       noResults.hidden = !query || matches > 0;
+      updateDirectory();
     }
     let videoCount = 0;
     let previousScroll = 0;
     let previousCard;
     const sessions = ChatSessions.mount({
-      list, shell, local, openLibrary: openLocalVideos,
+      list, shortcuts, shell, local, openLibrary: openLocalVideos,
       onHome: () => {
         search.value = "";
         onHome?.();
@@ -426,7 +525,7 @@ const ChatUI = (() => {
         subtitle.hidden = !subtitle.textContent;
         stream.setAttribute("aria-label", label);
         viewer.hidden = !video;
-        stream.hidden = composer.hidden = video;
+        conversation.hidden = video;
         videoActions.hidden = !video;
         shell.classList.toggle("video-selected", video);
         if (video) {
@@ -453,6 +552,7 @@ const ChatUI = (() => {
       videoCount = count;
       sessions.setPreview(local ? "local" : "online", preview);
       if (!onSearch) filter();
+      else updateDirectory();
     }
     function setFilePicker(pick) {
       pickFiles = pick;
