@@ -6,6 +6,23 @@ const ChatSessions = (() => {
     { id: "local", title: "本地", author: "添加或拖入本地视频" }
   ];
   const profileKey = id => "session-profile:" + id;
+  const accountKey = "personal-profile";
+  const defaultName = "小林";
+
+  function showPicture(target, label, source) {
+    if (source) {
+      const image = node("img");
+      image.alt = "";
+      image.src = source;
+      target.replaceChildren(image);
+    } else {
+      const initials = node("span", "feishu-only", [...label].slice(-2).join(""));
+      const image = node("img", "wecom-only");
+      image.alt = "";
+      image.src = chrome.runtime.getURL("icons/profile.png");
+      target.replaceChildren(initials, image);
+    }
+  }
 
   async function readImage(file) {
     if (file.size > 10 * 1024 * 1024) throw new Error("请选择小于 10 MB 的图片");
@@ -24,12 +41,27 @@ const ChatSessions = (() => {
     }
   }
 
-  function mount({ list, shortcuts, shell, local, openLibrary, onHome, onSelect }) {
+  function mount({ list, shortcuts, shell, local, account, miniProfile, openLibrary, onHome, onSelect }) {
     const home = local ? "local" : "online";
     let activeId = home;
     let videos = [];
     const profiles = new Map();
     const previews = new Map();
+    let personal;
+    function displayAccount(data) {
+      personal = data || {};
+      const label = personal.name || defaultName;
+      account.querySelector(".rail-caption").textContent = label;
+      for (const trigger of [account, miniProfile]) {
+        trigger.title = label + " · 编辑个人资料";
+        trigger.setAttribute("aria-label", trigger.title);
+      }
+      showPicture(account.querySelector(".profile-picture"), label, personal.avatar);
+      showPicture(miniProfile, label, personal.avatar);
+    }
+    displayAccount();
+    chrome.storage.local.get(accountKey).then(data => displayAccount(data[accountKey])).catch(console.error);
+    account.onclick = miniProfile.onclick = () => edit(true);
 
     const dialog = node("dialog", "session-dialog");
     const form = node("form", "session-form");
@@ -39,20 +71,24 @@ const ChatSessions = (() => {
     const name = node("input");
     name.type = "text";
     name.maxLength = 60;
-    const nameLabel = node("label", "", "会话名称");
-    nameLabel.append(name);
+    const nameLabel = node("label");
+    const nameCaption = node("span");
+    nameLabel.append(nameCaption, name);
     const file = node("input");
     file.type = "file";
     file.accept = "image/png,image/jpeg,image/webp,image/gif,image/avif";
-    const avatarLabel = node("label", "", "会话头像");
-    const avatarPreview = node("img", "session-avatar-preview");
-    avatarPreview.alt = "头像预览";
-    avatarLabel.append(file);
+    file.hidden = true;
+    file.setAttribute("aria-label", "选择头像图片");
+    const avatarRow = node("div", "avatar-row");
+    const avatarPreview = button("", "session-avatar-preview", () => file.click());
+    avatarPreview.title = "更换头像";
+    avatarPreview.setAttribute("aria-label", avatarPreview.title);
+    const choose = button("更换头像", "secondary", () => file.click());
     const reset = button("恢复默认头像", "secondary", () => {
       imageVersion++;
       avatarData = "";
       file.value = "";
-      avatarPreview.hidden = true;
+      updatePreview();
       save.disabled = false;
       status.textContent = "";
     });
@@ -62,34 +98,47 @@ const ChatSessions = (() => {
     save.type = "submit";
     const controls = node("div", "session-dialog-actions");
     controls.append(button("取消", "secondary", () => dialog.close()), save);
-    form.append(dialogTitle, nameLabel, avatarLabel, avatarPreview, reset, status, controls);
+    avatarRow.append(avatarPreview, choose, reset, file);
+    form.append(dialogTitle, avatarRow, nameLabel, status, controls);
     dialog.append(form);
     shell.append(dialog);
 
-    let editingId;
+    let editingKey;
     let avatarData;
     let imageVersion = 0;
 
-    function edit() {
-      const entry = entries().find(item => item.id === activeId);
+    function updatePreview() {
+      const isAccount = editingKey === accountKey;
+      const label = name.value.trim() || name.placeholder;
+      if (isAccount || avatarData) showPicture(avatarPreview, label, avatarData);
+      else avatarPreview.textContent = [...label].slice(0, 2).join("");
+      reset.disabled = !avatarData;
+    }
+    name.oninput = updatePreview;
+
+    function edit(isAccount = false) {
+      const entry = isAccount ? { title: defaultName } : entries().find(item => item.id === activeId);
       if (!entry) return;
-      editingId = entry.id;
-      const profile = profiles.get(editingId);
-      name.value = profile?.name ?? "";
+      editingKey = isAccount ? accountKey : profileKey(entry.id);
+      const profile = isAccount ? personal : profiles.get(entry.id);
+      dialogTitle.textContent = isAccount ? "编辑个人资料" : "编辑会话";
+      nameCaption.textContent = isAccount ? "昵称" : "会话名称";
+      name.value = profile?.name || (isAccount ? defaultName : "");
       name.placeholder = entry.title.slice(0, 60);
       file.value = "";
       avatarData = profile?.avatar ?? "";
-      avatarPreview.hidden = !avatarData;
-      if (avatarData) avatarPreview.src = avatarData;
+      updatePreview();
       status.textContent = "";
       save.disabled = false;
       dialog.showModal();
       name.focus();
+      name.select();
     }
 
     file.onchange = async () => {
       const image = file.files[0];
       if (!image) return;
+      file.value = "";
       const version = ++imageVersion;
       save.disabled = true;
       status.textContent = "";
@@ -97,8 +146,7 @@ const ChatSessions = (() => {
         const data = await readImage(image);
         if (version !== imageVersion) return;
         avatarData = data;
-        avatarPreview.src = data;
-        avatarPreview.hidden = false;
+        updatePreview();
       } catch {
         if (version === imageVersion) status.textContent = "无法读取头像，请选择小于 10 MB 的图片。";
       } finally {
@@ -111,10 +159,10 @@ const ChatSessions = (() => {
       save.disabled = true;
       const profile = { name: name.value.trim(), avatar: avatarData };
       try {
-        await chrome.storage.local.set({ [profileKey(editingId)]: profile });
+        await chrome.storage.local.set({ [editingKey]: profile });
         dialog.close();
       } catch {
-        status.textContent = "无法保存会话，请重试。";
+        status.textContent = "无法保存修改，请重试。";
       } finally {
         save.disabled = false;
       }
@@ -200,6 +248,7 @@ const ChatSessions = (() => {
 
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local") return;
+      if (changes[accountKey]) displayAccount(changes[accountKey].newValue);
       let changed = false;
       for (const [key, update] of Object.entries(changes)) {
         if (!key.startsWith("session-profile:")) continue;

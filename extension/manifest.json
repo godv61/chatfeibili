@@ -41,6 +41,7 @@
     {
       "resources": [
         "workbench.css",
+        "icons/profile.png",
         "watch.html"
       ],
       "matches": [

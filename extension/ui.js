@@ -22,6 +22,37 @@ const ChatUI = (() => {
   }
 
   const paths = {
+    assistant: "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm0 5a5 5 0 1 1 0 10 5 5 0 1 1 0-10z",
+    chat: "M12 3C6 3 2 7 2 12c0 2.7 1 4.7 3 6.4L4 22l5-2c8 1 13-3 13-9 0-4.5-4-8-10-8Z",
+    channel: "M6 9h12M5 15h12M10 5 7 19M17 5l-3 14",
+    mail: "m5 8 7 4 7-4",
+    document: "M8 18V6l9 7H8",
+    calendar: "M5 8h14M8 12h.1M12 12h.1M16 12h.1M8 16h.1M12 16h.1M16 16h.1",
+    done: "m6 12 4 4 8-8",
+    meeting: "m5 15 5-6 4 4 2-2 3 4",
+    robot: "M6 10h12v8H6zM12 6v4M9 14h.1M15 14h.1",
+    apps: "M2 5q0-3 3-3h3q3 0 3 3v3q0 3-3 3H5q-3 0-3-3zm11 0q0-3 3-3h3q3 0 3 3v3q0 3-3 3h-3q-3 0-3-3zM2 16q0-3 3-3h3q3 0 3 3v3q0 3-3 3H5q-3 0-3-3zm11 0q0-3 3-3h3q3 0 3 3v3q0 3-3 3h-3q-3 0-3-3z",
+    contacts: "M9 3h6v5H9zM11 8h2v3h7v4h-2v-2h-5v2h-2v-2H6v2H4v-4h7zM2 15h5v5H2zm7.5 0h5v5h-5zm7.5 0h5v5h-5z",
+    drive: "m12 1 9 5-5 3-9-5zm-9 5 8 5v12l-8-5zm10 6 8-5v10l-8 5z",
+    advanced: "M2 4h7l7 12-4 6zm10 0h10l-5 9z",
+    unread: "M14 4H5q-2 0-2 2v13q0 2 2 2h13q2 0 2-2V10M21 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+    at: "M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0zm0-4v6a3 3 0 0 0 6 0v-2a10 10 0 1 0-6 9",
+    person: "M3 21c0-2 6-4 6-6 0-1-2-3-2-7a5 5 0 0 1 10 0c0 4-2 6-2 7 0 2 6 4 6 6z",
+    people: "M2 20c0-8 13-8 13 0zm10-12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 5a3 3 0 0 1 0 6m1 3q5 0 5 6h-4",
+    inside: "M12 3a10 9 0 0 0-8 14l-1 4 5-2C24 24 27 3 12 3zM8 12h.1m4 0h.1m4 0h.1",
+    outside: "M9 17 5 19l.5-3A8 7 0 1 1 17 9m-1 0a6 6 0 1 0 2 11l4 2-1-4a6 6 0 0 0-5-9z",
+    star: "m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z",
+    company: "M2 21V7l9-6v20zm11 0V7l8 5v9z",
+    more: "M5 12h.1M12 12h.1M19 12h.1",
+    camera: "M2 5h14v14H2zM16 10l6-4v12l-6-4M6 9h.5",
+    invite: "M16 20H3q0-7 8-7M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0m3 6v8m-4-4h8",
+    date: "M4 3h16v18H4zM4 7h16m-6 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0m0 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+    pin: "M5 2h14v2h-2v6l4 5v1h-8v7h-2v-7H3v-1l4-5V4H5z",
+    notice: "M2 8h5v8H2zm7 0 11-5v18L9 16zm-4 9h3l2 5H7z",
+    sheet: "M5 5h14v14H5zM5 12h14M12 5v14",
+    history: "M3 12a9 9 0 1 1 3 7m-5-9 2 3 3-3m6-3v6h4",
+    minimize: "M4 12h16",
+    restore: "M4 7h13v13H4zM8 7V3h13v13h-4",
     message: "M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3V6a2 2 0 0 1 1-2Zm3 5h9M8 13h6",
     folder: "M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3V7Zm0 4h18",
     video: "M4 5h16v14H4V5Zm6 4 5 3-5 3V9",
@@ -178,6 +209,52 @@ const ChatUI = (() => {
     return { player, grip };
   }
 
+  function navigation(messages, settings) {
+    const rail = node("nav", "app-rail");
+    rail.setAttribute("aria-label", "功能");
+    const profile = node("div", "profile");
+    const account = button("", "profile-button");
+    account.setAttribute("aria-haspopup", "dialog");
+    account.append(node("span", "profile-picture"), node("span", "rail-caption"));
+    profile.append(account);
+    const menu = node("div", "rail-menu");
+    function entry(name, label, style = "") {
+      const item = node("div", "rail-button rail-static");
+      item.title = label;
+      item.append(icon(name, style), node("span", "rail-caption", label));
+      return item;
+    }
+    const apps = node("div", "wecom-only");
+    apps.append(
+      entry("channel", "频道", "tile"), entry("mail", "邮件", "tile"),
+      entry("document", "文档", "tile"), entry("calendar", "日程", "tile"),
+      entry("done", "待办", "tile round"), entry("meeting", "会议", "tile"),
+      entry("robot", "智能机器人", "tile"), entry("apps", "工作台", "solid"),
+      entry("contacts", "通讯录", "solid"), entry("drive", "微盘", "solid"),
+      entry("advanced", "高级功能", "solid"), node("div", "rail-group", "分组"),
+      entry("unread", "未读"), entry("at", "@我"), entry("person", "单聊"),
+      entry("people", "群聊"), entry("inside", "内部聊天"), entry("outside", "外部聊天"),
+      entry("star", "标记")
+    );
+    const feishuApps = node("div", "feishu-only");
+    feishuApps.append(
+      entry("assistant", "豆包工作", "solid"), entry("camera", "视频会议"),
+      entry("calendar", "日历", "tile"), entry("sheet", "多维表格", "tile"),
+      entry("document", "云文档", "tile"), entry("apps", "工作台", "solid"),
+      entry("done", "任务", "tile round"), entry("people", "联系人"), entry("mail", "邮箱", "tile")
+    );
+    const assistant = entry("assistant", "智能助理", "solid");
+    assistant.classList.add("wecom-only");
+    messages.append(node("span", "rail-caption", "消息"));
+    menu.append(assistant, messages, apps, feishuApps);
+    const footer = node("div", "rail-footer");
+    const company = entry("company", "我的企业", "solid");
+    company.classList.add("wecom-only");
+    footer.append(company, settings);
+    rail.append(profile, menu, footer);
+    return { rail, profile, account };
+  }
+
   function mount(host, local, { showOriginal, openFeedWindow, onSearch, onHome } = {}) {
     const shadow = host.attachShadow({ mode: "open" });
     const css = node("link");
@@ -192,22 +269,12 @@ const ChatUI = (() => {
       else chrome.runtime.sendMessage("open-library");
     }
 
-    const rail = node("nav", "app-rail");
-    rail.setAttribute("aria-label", "功能");
-    const settings = iconButton("settings", "外观设置", "rail-button appearance-trigger");
+    const settings = iconButton("settings", "外观设置", "appearance-trigger");
     settings.setAttribute("popovertarget", "appearance");
-    const railMessages = iconButton("message", "消息", "rail-button rail-selected", () => {
+    const railMessages = iconButton("chat", "消息", "rail-button rail-selected", () => {
       sessions.select(local ? "local" : "online");
     });
-    const railLocal = iconButton("folder", "打开本地视频", "rail-button", openLocalVideos);
-    const railSearch = iconButton("search", "打开搜索", "rail-button rail-search", () => search.focus());
-    const railDirectory = iconButton("list", "视频目录", "rail-button", toggleDirectory);
-    for (const [entry, label] of [[railMessages, "消息"], [railSearch, "搜索"], [railLocal, "本地视频"], [railDirectory, "视频目录"], [settings, "外观"]]) {
-      const caption = node("span", "rail-caption", label);
-      caption.setAttribute("aria-hidden", "true");
-      entry.append(caption);
-    }
-    rail.append(railMessages, railSearch, railLocal, railDirectory, settings);
+    const { rail, profile, account } = navigation(railMessages, settings);
 
     const panel = node("aside", "session-panel");
     const panelHeader = node("div", "panel-header");
@@ -217,7 +284,6 @@ const ChatUI = (() => {
     const searchBox = node("div", "search-box");
     const search = node("input");
     search.type = "search";
-    search.placeholder = "搜索 Ctrl+K";
     search.setAttribute("aria-keyshortcuts", "Control+k Meta+k");
     search.setAttribute("aria-label", onSearch ? "搜索 B 站视频" : "搜索当前会话的视频");
     searchBox.append(search);
@@ -293,11 +359,39 @@ const ChatUI = (() => {
     const headingAvatar = avatar(local ? "local" : "online");
     const title = node("h1");
     const subtitle = node("p", "chat-subtitle");
-    heading.append(title, subtitle);
+    const participants = node("span", "participants feishu-only");
+    participants.hidden = true;
+    heading.append(title, subtitle, participants);
     identity.append(headingAvatar, heading);
     const actions = node("div", "header-actions");
-    actions.append(iconButton("search", "搜索视频", "", () => search.focus()));
-    actions.append(iconButton("edit", "编辑会话", "", () => sessions.edit()));
+    const more = iconButton("more", "更多操作", "more-trigger");
+    const options = node("div", "action-menu");
+    options.id = "chat-options";
+    options.setAttribute("popover", "auto");
+    more.setAttribute("popovertarget", options.id);
+    function option(name, label, action) {
+      const item = button(label, "action-option", () => {
+        options.hidePopover();
+        more.focus({ preventScroll: true });
+        action();
+      });
+      item.prepend(icon(name));
+      options.append(item);
+      return item;
+    }
+    option("edit", "编辑会话", () => sessions.edit());
+    option("search", "搜索", () => search.focus());
+    const directoryOption = option("list", "视频目录", toggleDirectory);
+    option("folder", "本地视频", openLocalVideos);
+    if (openFeedWindow) option("window", "独立窗口", openFeedWindow);
+    const miniProfile = button("", "mini-profile feishu-only");
+    miniProfile.setAttribute("aria-haspopup", "dialog");
+    actions.append(
+      miniProfile,
+      iconButton("search", "搜索", "feishu-only", () => search.focus()),
+      icon("camera", "feishu-only"), icon("invite"), icon("date", "feishu-only"),
+      more, icon("assistant", "wecom-only")
+    );
     const videoActions = node("div", "video-actions");
     const back = button("返回列表", "secondary", () => {
       sessions.select("online");
@@ -312,20 +406,21 @@ const ChatUI = (() => {
       if (!await sessions.closeVideo()) closeVideo.title = "关闭失败，点击重试";
     });
     videoActions.append(back, originalVideo, closeVideo);
-    if (openFeedWindow) {
-      const desktop = button("独立窗口", "secondary desktop-button", openFeedWindow);
-      desktop.prepend(icon("window"));
-      desktop.title = "在独立窗口打开";
-      actions.append(desktop);
-    }
     const tabs = node("div", "chat-tabs");
     const messagesTab = button("消息", "chat-tab", () => setDirectory(false));
-    const directoryTab = button("视频目录", "chat-tab", toggleDirectory);
-    const filesTab = button(local ? "添加文件" : "本地文件", "chat-tab", openLocalVideos);
-    messagesTab.prepend(icon("message"));
-    directoryTab.prepend(icon("list"));
-    filesTab.prepend(icon("folder"));
-    tabs.append(messagesTab, directoryTab, filesTab);
+    const filesTab = button("文件", "chat-tab", openLocalVideos);
+    messagesTab.prepend(icon("chat", "solid"));
+    filesTab.prepend(icon("folder", "solid"));
+    tabs.append(messagesTab, filesTab);
+    for (const [name, label, style] of [
+      ["document", "云文档", "tile"], ["pin", "Pin", "solid"],
+      ["notice", "群公告", "solid"], ["sheet", "项目管理组值班表", "tile"]
+    ]) {
+      const tab = node("span", "chat-tab", label);
+      tab.prepend(icon(name, style));
+      tabs.append(tab);
+    }
+    tabs.append(icon("plus"));
     header.append(identity, actions, videoActions, tabs);
     const stream = node("div", "stream");
     const viewer = node("section", "session-viewer");
@@ -411,7 +506,7 @@ const ChatUI = (() => {
     const directoryHeader = node("div", "directory-header");
     const closeDirectory = iconButton("close", "收起视频目录", "", () => {
       setDirectory(false);
-      railDirectory.focus({ preventScroll: true });
+      more.focus({ preventScroll: true });
     });
     directoryHeader.append(node("h2", "", "会话信息"), closeDirectory);
     const description = node("p", "directory-about", local
@@ -423,23 +518,30 @@ const ChatUI = (() => {
     const conversation = node("div", "conversation");
     conversation.append(stream, noResults, composer);
     main.append(header, conversation, directory, viewer);
-    shell.append(rail, panel, main, themes);
+    const windowBar = node("div", "window-bar");
+    windowBar.append(icon("history"), icon("minimize"), icon("restore"), icon("close"));
+    shell.append(rail, panel, main, themes, options, windowBar);
     shadow.append(css, shell);
 
     const compact = matchMedia("(max-width: 980px)");
     const wide = matchMedia("(min-width: 1080px)");
     function positionSearch() {
       const inRail = shell.dataset.theme === "feishu" && !compact.matches;
-      if (inRail) rail.prepend(searchRow);
-      else panelHeader.after(searchRow);
+      search.placeholder = inRail && !wide.matches ? "搜索 Ctrl+K" : "搜索 (Ctrl + K)";
+      if (inRail && searchRow.parentElement !== rail) {
+        profile.append(quickAdd);
+        profile.after(searchRow);
+      } else if (!inRail && searchRow.parentElement !== panel) {
+        panelHeader.append(quickAdd);
+        panelHeader.after(searchRow);
+      }
     }
     function setDirectory(open) {
       directory.hidden = !open;
-      for (const control of [directoryTab, railDirectory, directoryTool]) {
+      for (const control of [directoryOption, directoryTool]) {
         control.setAttribute("aria-controls", directory.id);
         control.setAttribute("aria-expanded", String(open));
       }
-      messagesTab.setAttribute("aria-pressed", String(!open));
     }
     function toggleDirectory() {
       if (!viewer.hidden) {
@@ -449,13 +551,16 @@ const ChatUI = (() => {
     }
     shell.addEventListener("keydown", event => {
       if (event.key === "Escape" && !directory.hidden && !wide.matches &&
-          viewer.hidden && !shell.querySelector("dialog[open]") && !themes.matches(":popover-open")) closeDirectory.click();
+          viewer.hidden && !shell.querySelector("dialog[open], :popover-open")) closeDirectory.click();
     });
     function defaultDirectory() {
       setDirectory(wide.matches && shell.dataset.theme === "wecom");
     }
     compact.addEventListener("change", positionSearch);
-    wide.addEventListener("change", defaultDirectory);
+    wide.addEventListener("change", () => {
+      positionSearch();
+      defaultDirectory();
+    });
     function applyTheme(value) {
       const wecom = value === "wecom";
       shell.dataset.theme = wecom ? "wecom" : "feishu";
@@ -473,7 +578,10 @@ const ChatUI = (() => {
 
     function updateDirectory() {
       const items = [];
+      const authors = new Set();
       for (const row of stream.querySelectorAll("[data-search]:not([hidden])")) {
+        const author = row.querySelector(".byline").textContent;
+        if (author) authors.add(author);
         const label = row.querySelector(".title").textContent;
         const item = button("", "directory-item", () => {
           if (!wide.matches) setDirectory(false);
@@ -485,6 +593,9 @@ const ChatUI = (() => {
         items.push(item);
       }
       indexTitle.textContent = "视频目录 · " + items.length;
+      participants.hidden = !authors.size;
+      participants.title = authors.size + " 位发送者";
+      participants.replaceChildren(icon("people"), String(authors.size));
       indexList.replaceChildren(...items);
     }
     function filter() {
@@ -498,11 +609,10 @@ const ChatUI = (() => {
       noResults.hidden = !query || matches > 0;
       updateDirectory();
     }
-    let videoCount = 0;
     let previousScroll = 0;
     let previousCard;
     const sessions = ChatSessions.mount({
-      list, shortcuts, shell, local, openLibrary: openLocalVideos,
+      list, shortcuts, shell, local, account, miniProfile, openLibrary: openLocalVideos,
       onHome: () => {
         search.value = "";
         onHome?.();
@@ -516,12 +626,16 @@ const ChatUI = (() => {
         }
         title.textContent = label;
         title.title = label;
-        const avatarKey = [entry?.id, image].join(":");
+        const avatarKey = [entry?.id, image || label].join(":");
         if (headingAvatar.dataset.key !== avatarKey) {
           decorateAvatar(headingAvatar, entry?.id === "local" ? "local" : "online", image);
+          if (!video && !image) {
+            headingAvatar.classList.add("group-picture");
+            headingAvatar.replaceChildren(node("span", "", [...label].slice(0, 4).join("")));
+          }
           headingAvatar.dataset.key = avatarKey;
         }
-        subtitle.textContent = video ? (entry.author ?? "") : (videoCount ? videoCount + " 个视频" : "");
+        subtitle.textContent = video ? (entry.author ?? "") : "";
         subtitle.hidden = !subtitle.textContent;
         stream.setAttribute("aria-label", label);
         viewer.hidden = !video;
@@ -549,7 +663,6 @@ const ChatUI = (() => {
 
     if (!onSearch) search.oninput = filter;
     function setCount(count, preview) {
-      videoCount = count;
       sessions.setPreview(local ? "local" : "online", preview);
       if (!onSearch) filter();
       else updateDirectory();
