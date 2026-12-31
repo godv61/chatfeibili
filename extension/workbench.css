@@ -69,7 +69,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   padding-right: .45em; height: 2em; color: #424a55; pointer-events: none;
 }
 .window-bar .icon:first-child { margin-right: 1.3em; width: 1.5em; height: 1.5em; }
-[data-theme=wecom] .window-bar { display: none; }
+[data-theme=wecom] .window-bar, :host(:fullscreen) .window-bar { display: none; }
+:host(:fullscreen) .session-panel, :host(:fullscreen) .main { margin-top: 0; }
 .session-panel, .main {
   min-width: 0; min-height: 0; margin-top: 2em; border-radius: .65em; overflow: hidden;
 }
@@ -97,9 +98,21 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   display: flex; align-items: center; gap: .85em; width: 100%; min-height: 4.8em; padding: .6em .7em;
   border-radius: .48em; text-align: left;
 }
-.session-group-label { margin: .6em .7em .25em; padding: .75em 0 .3em; border-top: 1px solid var(--line); color: var(--muted); font-size: .85em; }
-.session:hover { background: #eff2f6; }
-.session[aria-current] { background: var(--selected); }
+.video-session { position: relative; }
+.session:hover, .video-session:hover .session { background: #eff2f6; }
+.session-list .session[aria-current] { background: var(--selected); }
+.session-remove {
+  position: absolute; top: 50%; right: .55em; transform: translateY(-50%);
+  opacity: 0; pointer-events: none; color: #68758a;
+}
+.video-session:is(:hover, :focus-within) .session-remove { opacity: 1; pointer-events: auto; }
+.video-session:is(:hover, :focus-within) .session { padding-right: 3.2em; }
+.video-session:is(:hover, :focus-within) time { display: none; }
+.session[aria-current] + .session-remove { color: inherit; }
+[data-theme=wecom] .session[aria-current] + .session-remove { color: white; }
+.video-session .session-remove:is(:hover, :focus-visible) { background: #ffe6e7; color: #c62e39; }
+.remove-description { font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.session-form .remove-confirm { background: #ce3540; }
 .avatar { display: grid; place-items: center; flex: none; width: 2.85em; height: 2.85em; border-radius: 50%; overflow: hidden; }
 .avatar .icon { width: 1.45em; height: 1.45em; stroke-width: 1.8; }
 .avatar img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; border-radius: inherit; }
@@ -122,6 +135,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   bottom: anchor(bottom); left: calc(anchor(right) + 8px);
 }
 .action-menu {
+  width: 194px; max-height: calc(100dvh - 100px); overflow-y: auto;
   inset: 60px 16px auto auto; position-anchor: --more-trigger;
   top: calc(anchor(bottom) + 4px); right: anchor(right);
 }
@@ -345,8 +359,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 [data-theme=wecom] .icon-button:hover { background: #1b416211; }
 [data-theme=wecom] .session-list { grid-area: list; padding: 0 0 8px; }
 [data-theme=wecom] .session { min-height: 5.1em; padding: .7em .9em; border-radius: .45em; }
-[data-theme=wecom] .session + .session { border-top: 1px solid var(--line); }
-[data-theme=wecom] .session:not([aria-current]):hover { background: #e4eaf0; }
+[data-theme=wecom] .session + .session, [data-theme=wecom] .video-session .session { border-top: 1px solid var(--line); }
+[data-theme=wecom] .session:not([aria-current]):hover, [data-theme=wecom] .video-session:hover .session:not([aria-current]) { background: #e4eaf0; }
 [data-theme=wecom] .session[aria-current] { color: #fff; border-top-color: transparent; }
 [data-theme=wecom] .session[aria-current] :is(.session-preview, time) { color: #eef6ff; }
 [data-theme=wecom] .avatar { width: 3.2em; height: 3.2em; border-radius: .45em; }
@@ -415,6 +429,11 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   .shell .search-box, .shell .quick-add { height: 32px; }
   .shell .session-list { grid-area: list; padding: 0; }
 }
+@media (hover: none) {
+  .video-session .session-remove { opacity: 1; pointer-events: auto; }
+  .shell .video-session .session { padding-right: 3.2em; }
+  .video-session time { display: none; }
+}
 @media (max-width: 760px) {
   .shell, .shell[data-theme=wecom] {
     grid-template: 82px minmax(0, 1fr) / 46px minmax(0, 1fr);
@@ -430,7 +449,10 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   }
   .shell .session-list .avatar { width: 19px; height: 19px; border-radius: 4px; }
   .session-list .session .avatar .icon { width: 14px; height: 14px; }
-  .session-preview, .session-group-label, .session-line time, .chat-tabs { display: none; }
+  .video-session { flex: none; }
+  .shell .session-list .video-session .session { padding-right: 30px; }
+  .video-session .session-remove { right: 2px; width: 26px; height: 26px; opacity: 1; pointer-events: auto; }
+  .session-preview, .session-line time, .chat-tabs { display: none; }
   .main { grid-column: 2; margin: 0; border-radius: 0; }
   .shell .chat-header { min-height: 52px; padding: 6px 9px; gap: 5px; }
   .chat-identity { gap: 6px; }

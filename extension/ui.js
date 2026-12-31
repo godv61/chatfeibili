@@ -64,10 +64,13 @@ const ChatUI = (() => {
     send: "M3 3l19 9-19 9 3-9-3-9Zm3 9h16",
     external: "M14 3h7v7m0-7L11 13M10 5H4v15h15v-6",
     window: "M4 5h16v14H4V5Zm0 4h16",
+    expand: "M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6",
+    shrink: "M3 9h6V3m6 0v6h6M9 21v-6H3m12 6v-6h6",
     play: "m9 5 11 7-11 7V5",
     file: "M6 3h8l5 5v13H6V3Zm8 0v6h5M9 13h7m-7 4h5",
     attachment: "m8 14 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7L13 3",
     edit: "m14 6 4 4M4 20l4-.5L20 7l-3-3L5 16l-1 4Z",
+    trash: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
     settings: "M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6",
     close: "m6 6 12 12M6 18 18 6"
   };
@@ -384,6 +387,25 @@ const ChatUI = (() => {
     const directoryOption = option("list", "视频目录", toggleDirectory);
     option("folder", "本地视频", openLocalVideos);
     if (openFeedWindow) option("window", "独立窗口", openFeedWindow);
+    if (document.fullscreenEnabled) {
+      const hint = node("p", "status");
+      hint.setAttribute("role", "status");
+      const fullscreen = option("expand", "隐藏标题栏（全屏）", async () => {
+        hint.textContent = "";
+        try {
+          if (document.fullscreenElement === host) await document.exitFullscreen();
+          else await host.requestFullscreen();
+        } catch {
+          hint.textContent = "无法切换全屏，请尝试按 F11。";
+          options.showPopover();
+        }
+      });
+      document.addEventListener("fullscreenchange", () => {
+        const active = document.fullscreenElement === host;
+        fullscreen.replaceChildren(icon(active ? "shrink" : "expand"), active ? "退出全屏" : "隐藏标题栏（全屏）");
+      });
+      options.append(hint);
+    }
     const miniProfile = button("", "mini-profile feishu-only");
     miniProfile.setAttribute("aria-haspopup", "dialog");
     actions.append(

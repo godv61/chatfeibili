@@ -1,9 +1,9 @@
 const ChatSessions = (() => {
-  const { node, button, avatar, decorateAvatar } = ChatUI;
+  const { node, button, icon, avatar, decorateAvatar } = ChatUI;
 
   const base = [
     { id: "online", title: "推荐", author: "B 站首页推荐" },
-    { id: "local", title: "本地", author: "添加或拖入本地视频" }
+    { id: "local", title: "本地" }
   ];
   const profileKey = id => "session-profile:" + id;
   const accountKey = "personal-profile";
@@ -172,6 +172,36 @@ const ChatSessions = (() => {
       return local ? base : [...base, ...videos];
     }
 
+    function confirmRemoval(id, label) {
+      const prompt = node("dialog", "session-dialog");
+      const content = node("div", "session-form");
+      const heading = node("h2", "", "删除会话？");
+      heading.id = "remove-session-title";
+      prompt.setAttribute("aria-labelledby", heading.id);
+      const description = node("p", "remove-description", "将「" + label + "」从会话列表中移除。以后仍可重新打开这条视频。");
+      const error = node("p", "status");
+      error.setAttribute("role", "alert");
+      const actions = node("div", "session-dialog-actions");
+      const cancel = button("取消", "secondary", () => prompt.close());
+      const remove = button("删除会话", "primary remove-confirm", async () => {
+        remove.disabled = cancel.disabled = true;
+        if (await closeVideo(id)) {
+          prompt.close();
+          list.querySelector("[aria-current]")?.focus({ preventScroll: true });
+        } else {
+          error.textContent = "删除失败，请重试。";
+          remove.disabled = cancel.disabled = false;
+        }
+      });
+      actions.append(cancel, remove);
+      content.append(heading, description, error, actions);
+      prompt.append(content);
+      prompt.oncancel = event => { if (remove.disabled) event.preventDefault(); };
+      prompt.onclose = () => prompt.remove();
+      shell.append(prompt);
+      prompt.showModal();
+    }
+
     function render() {
       const nodes = [];
       const recent = [];
@@ -206,7 +236,20 @@ const ChatSessions = (() => {
         item.setAttribute("aria-label", label);
         if (entry.id === activeId) item.setAttribute("aria-current", "page");
         item.append(tile, info);
-        if (!local && kind === "online" && entry.id !== "online" && recent.length < 5) {
+        if (entry.id === "local" || entry.id === "online") {
+          nodes.push(item);
+          continue;
+        }
+        const row = node("div", "video-session");
+        const remove = button("", "icon-button session-remove", () => confirmRemoval(entry.id, label));
+        remove.title = "删除会话";
+        remove.setAttribute("aria-label", "删除会话 " + label);
+        remove.setAttribute("aria-haspopup", "dialog");
+        remove.dataset.sessionId = entry.id;
+        remove.append(icon("trash"));
+        row.append(item, remove);
+        nodes.push(row);
+        if (recent.length < 5) {
           const shortcut = button("", "shortcut", () => select(entry.id));
           shortcut.title = label;
           shortcut.dataset.sessionId = entry.id;
@@ -215,15 +258,17 @@ const ChatSessions = (() => {
           shortcut.append(picture, node("span", "shortcut-label", profile?.name || entry.author || label));
           recent.push(shortcut);
         }
-        if (entry === videos[0]) nodes.push(node("div", "session-group-label", "最近观看"));
-        nodes.push(item);
       }
       const focus = list.getRootNode().activeElement;
       const focusedId = focus?.dataset.sessionId;
-      const targets = shortcuts.contains(focus) ? recent : nodes;
+      const targets = shortcuts.contains(focus) ? shortcuts : list;
       shortcuts.replaceChildren(...recent);
       list.replaceChildren(...nodes);
-      if (focusedId) targets.find(item => item.dataset.sessionId === focusedId)?.focus({ preventScroll: true });
+      if (focusedId) {
+        const selector = focus.classList.contains("session-remove") ? ".session-remove" : ".session, .shortcut";
+        const replacement = Array.from(targets.querySelectorAll(selector)).find(item => item.dataset.sessionId === focusedId);
+        (replacement || list.querySelector("[aria-current]"))?.focus({ preventScroll: true });
+      }
       const profile = profiles.get(activeId);
       onSelect(selected, profile?.name || selected?.title || "", profile?.avatar || selected?.cover);
     }
@@ -270,8 +315,8 @@ const ChatSessions = (() => {
       return true;
     }
 
-    async function closeVideo() {
-      const result = await chrome.runtime.sendMessage({ type: "close-video", id: activeId }).catch(() => null);
+    async function closeVideo(id = activeId) {
+      const result = await chrome.runtime.sendMessage({ type: "close-video", id }).catch(() => null);
       if (!result?.sessions) return false;
       syncVideos(result.sessions);
       return true;
